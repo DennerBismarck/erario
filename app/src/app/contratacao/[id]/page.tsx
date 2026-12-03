@@ -138,7 +138,7 @@ function melhorCriterio(pesos: number[], prioridades: number[][]) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function Calculo({ sel, e, r, C, A, criterios, nomes }: { sel: string; e: number; r: any; C: string[]; A: string[]; criterios: { nome: string; tipo: string; unidade?: string }[]; nomes: string[] }) {
+function Calculo({ sel, e, r, C, A, criterios, nomes }: { sel: string; e: number; r: any; C: string[]; A: string[]; criterios: { nome: string; tipo: string; unidade?: string; menorEhMelhor?: boolean }[]; nomes: string[] }) {
   const opcoes: [string, string][] = [['grupo', nomes.length > 1 ? 'Critérios: grupo (média geométrica)' : `Critérios: ${nomes[0]}`], ...(nomes.length > 1 ? nomes.map((n, i) => [`dec-${i}`, `Critérios: ${n}`] as [string, string]) : []), ...criterios.map((c, k) => [`alt-${k}`, `Alternativas no critério ${c.nome}`] as [string, string])];
   let an: Analise | null = null, rot = C, local: { tipo: string; valores?: number[]; pesos: number[] } | null = null;
   if (sel.startsWith('dec-')) an = r.individuais[+sel.slice(4)];
@@ -152,9 +152,11 @@ function Calculo({ sel, e, r, C, A, criterios, nomes }: { sel: string; e: number
       <div className="subnav">{opcoes.map(([k, t]) => <Link key={k} href={`/contratacao/${e}?aba=calculo&m=${k}`} aria-current={k === sel ? 'page' : undefined}>{t}</Link>)}</div>
       {local && local.tipo === 'dado' && (
         <section className="painel passo"><h3><span className="num">dado</span>Critério quantitativo: {criterios[+sel.slice(4)].nome} ({criterios[+sel.slice(4)].unidade})</h3>
-          <p className="muted">Menor é melhor: a prioridade é 1/valor, normalizada para somar 1.</p>
-          <div className="rolagem"><table><thead><tr><th>Alternativa</th><th className="n">Valor</th><th className="n">1 / valor</th><th className="n">Prioridade</th></tr></thead>
-            <tbody>{A.map((n, a) => <tr key={n}><td>{n}</td><td className="n">{String(local!.valores![a]).replace('.', ',')}</td><td className="n">{num(1 / local!.valores![a], 4)}</td><td className="n dest">{num(local!.pesos[a])}</td></tr>)}</tbody></table></div>
+          {criterios[+sel.slice(4)].menorEhMelhor
+            ? <p className="muted">Menor é melhor: a prioridade é 1/valor, normalizada para somar 1.</p>
+            : <p className="muted">Maior é melhor: a prioridade é o valor, normalizado para somar 1.</p>}
+          <div className="rolagem"><table><thead><tr><th>Alternativa</th><th className="n">Valor</th>{criterios[+sel.slice(4)].menorEhMelhor && <th className="n">1 / valor</th>}<th className="n">Prioridade</th></tr></thead>
+            <tbody>{A.map((n, a) => <tr key={n}><td>{n}</td><td className="n">{String(local!.valores![a]).replace('.', ',')}</td>{criterios[+sel.slice(4)].menorEhMelhor && <td className="n">{num(1 / local!.valores![a], 4)}</td>}<td className="n dest">{num(local!.pesos[a])}</td></tr>)}</tbody></table></div>
         </section>
       )}
       {an && (
