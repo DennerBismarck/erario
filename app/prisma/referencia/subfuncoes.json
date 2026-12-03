@@ -1,0 +1,695 @@
+{
+ "fonte": "Portaria MOG nº 42/1999, anexo (reprodução da SEF/SC: https://sef.sc.gov.br/api-portal/Documento/Ver/6391)",
+ "funcoes": {
+  "01": "Legislativa",
+  "02": "Judiciária",
+  "03": "Essencial à Justiça",
+  "04": "Administração",
+  "05": "Defesa Nacional",
+  "06": "Segurança Pública",
+  "07": "Relações Exteriores",
+  "08": "Assistência Social",
+  "09": "Previdência Social",
+  "10": "Saúde",
+  "11": "Trabalho",
+  "12": "Educação",
+  "13": "Cultura",
+  "14": "Direitos da Cidadania",
+  "15": "Urbanismo",
+  "16": "Habitação",
+  "17": "Saneamento",
+  "18": "Gestão Ambiental",
+  "19": "Ciência e Tecnologia",
+  "20": "Agricultura",
+  "21": "Organização Agrária",
+  "22": "Indústria",
+  "23": "Comércio e Serviços",
+  "24": "Comunicações",
+  "25": "Energia",
+  "26": "Transporte",
+  "27": "Desporto e Lazer",
+  "28": "Encargos Especiais"
+ },
+ "subfuncoes": [
+  {
+   "codigo": "031",
+   "nome": "Ação Legislativa",
+   "funcao": "01",
+   "funcaoNome": "Legislativa"
+  },
+  {
+   "codigo": "032",
+   "nome": "Controle Externo",
+   "funcao": "01",
+   "funcaoNome": "Legislativa"
+  },
+  {
+   "codigo": "061",
+   "nome": "Ação Judiciária",
+   "funcao": "02",
+   "funcaoNome": "Judiciária"
+  },
+  {
+   "codigo": "062",
+   "nome": "Defesa do Interesse Público no Processo Judiciário",
+   "funcao": "02",
+   "funcaoNome": "Judiciária"
+  },
+  {
+   "codigo": "091",
+   "nome": "Defesa da Ordem Jurídica",
+   "funcao": "03",
+   "funcaoNome": "Essencial à Justiça"
+  },
+  {
+   "codigo": "092",
+   "nome": "Representação Judicial e Extrajudicial",
+   "funcao": "03",
+   "funcaoNome": "Essencial à Justiça"
+  },
+  {
+   "codigo": "121",
+   "nome": "Planejamento e Orçamento",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "122",
+   "nome": "Administração Geral",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "123",
+   "nome": "Administração Financeira",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "124",
+   "nome": "Controle Interno",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "125",
+   "nome": "Normatização e Fiscalização",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "126",
+   "nome": "Tecnologia da Informação",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "127",
+   "nome": "Ordenamento Territorial",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "128",
+   "nome": "Formação de Recursos Humanos",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "129",
+   "nome": "Administração de Receitas",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "130",
+   "nome": "Administração de Concessões",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "131",
+   "nome": "Comunicação Social",
+   "funcao": "04",
+   "funcaoNome": "Administração"
+  },
+  {
+   "codigo": "151",
+   "nome": "Defesa Área",
+   "funcao": "05",
+   "funcaoNome": "Defesa Nacional"
+  },
+  {
+   "codigo": "152",
+   "nome": "Defesa Naval",
+   "funcao": "05",
+   "funcaoNome": "Defesa Nacional"
+  },
+  {
+   "codigo": "153",
+   "nome": "Defesa Terrestre",
+   "funcao": "05",
+   "funcaoNome": "Defesa Nacional"
+  },
+  {
+   "codigo": "181",
+   "nome": "Policiamento",
+   "funcao": "06",
+   "funcaoNome": "Segurança Pública"
+  },
+  {
+   "codigo": "182",
+   "nome": "Defesa Civil",
+   "funcao": "06",
+   "funcaoNome": "Segurança Pública"
+  },
+  {
+   "codigo": "183",
+   "nome": "Informação e Inteligência",
+   "funcao": "06",
+   "funcaoNome": "Segurança Pública"
+  },
+  {
+   "codigo": "211",
+   "nome": "Relações Diplomáticas",
+   "funcao": "07",
+   "funcaoNome": "Relações Exteriores"
+  },
+  {
+   "codigo": "212",
+   "nome": "Cooperação Internacional",
+   "funcao": "07",
+   "funcaoNome": "Relações Exteriores"
+  },
+  {
+   "codigo": "241",
+   "nome": "Assistência ao Idoso",
+   "funcao": "08",
+   "funcaoNome": "Assistência Social"
+  },
+  {
+   "codigo": "242",
+   "nome": "Assistência ao Portador de Deficiência",
+   "funcao": "08",
+   "funcaoNome": "Assistência Social"
+  },
+  {
+   "codigo": "243",
+   "nome": "Assistência à Criança e ao Adolescente",
+   "funcao": "08",
+   "funcaoNome": "Assistência Social"
+  },
+  {
+   "codigo": "244",
+   "nome": "Assistência Comunitária",
+   "funcao": "08",
+   "funcaoNome": "Assistência Social"
+  },
+  {
+   "codigo": "271",
+   "nome": "Previdência Básica",
+   "funcao": "09",
+   "funcaoNome": "Previdência Social"
+  },
+  {
+   "codigo": "272",
+   "nome": "Previdência do Regime Estatutário",
+   "funcao": "09",
+   "funcaoNome": "Previdência Social"
+  },
+  {
+   "codigo": "273",
+   "nome": "Previdência Complementar",
+   "funcao": "09",
+   "funcaoNome": "Previdência Social"
+  },
+  {
+   "codigo": "274",
+   "nome": "Previdência Especial",
+   "funcao": "09",
+   "funcaoNome": "Previdência Social"
+  },
+  {
+   "codigo": "301",
+   "nome": "Atenção Básica",
+   "funcao": "10",
+   "funcaoNome": "Saúde"
+  },
+  {
+   "codigo": "302",
+   "nome": "Assistência Hospitalar e Ambulatorial",
+   "funcao": "10",
+   "funcaoNome": "Saúde"
+  },
+  {
+   "codigo": "303",
+   "nome": "Suporte Profilático e Terapêutico",
+   "funcao": "10",
+   "funcaoNome": "Saúde"
+  },
+  {
+   "codigo": "304",
+   "nome": "Vigilância Sanitária",
+   "funcao": "10",
+   "funcaoNome": "Saúde"
+  },
+  {
+   "codigo": "305",
+   "nome": "Vigilância Epidemiológica",
+   "funcao": "10",
+   "funcaoNome": "Saúde"
+  },
+  {
+   "codigo": "306",
+   "nome": "Alimentação e Nutrição",
+   "funcao": "10",
+   "funcaoNome": "Saúde"
+  },
+  {
+   "codigo": "331",
+   "nome": "Proteção e Benefícios ao Trabalhador",
+   "funcao": "11",
+   "funcaoNome": "Trabalho"
+  },
+  {
+   "codigo": "332",
+   "nome": "Relações de Trabalho",
+   "funcao": "11",
+   "funcaoNome": "Trabalho"
+  },
+  {
+   "codigo": "333",
+   "nome": "Empregabilidade",
+   "funcao": "11",
+   "funcaoNome": "Trabalho"
+  },
+  {
+   "codigo": "334",
+   "nome": "Fomento ao Trabalho",
+   "funcao": "11",
+   "funcaoNome": "Trabalho"
+  },
+  {
+   "codigo": "361",
+   "nome": "Ensino Fundamental",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "362",
+   "nome": "Ensino Médio",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "363",
+   "nome": "Ensino Profissional",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "364",
+   "nome": "Ensino Superior",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "365",
+   "nome": "Educação Infantil",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "366",
+   "nome": "Educação de Jovens e Adultos",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "367",
+   "nome": "Educação Especial",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "368",
+   "nome": "Educação Básica",
+   "funcao": "12",
+   "funcaoNome": "Educação"
+  },
+  {
+   "codigo": "391",
+   "nome": "Patrimônio Histórico, Artístico e Arqueológico",
+   "funcao": "13",
+   "funcaoNome": "Cultura"
+  },
+  {
+   "codigo": "392",
+   "nome": "Difusão Cultural",
+   "funcao": "13",
+   "funcaoNome": "Cultura"
+  },
+  {
+   "codigo": "421",
+   "nome": "Custódia e Reintegração Social",
+   "funcao": "14",
+   "funcaoNome": "Direitos da Cidadania"
+  },
+  {
+   "codigo": "422",
+   "nome": "Direitos Individuais, Coletivos e Difusos",
+   "funcao": "14",
+   "funcaoNome": "Direitos da Cidadania"
+  },
+  {
+   "codigo": "423",
+   "nome": "Assistência aos Povos Indígenas",
+   "funcao": "14",
+   "funcaoNome": "Direitos da Cidadania"
+  },
+  {
+   "codigo": "451",
+   "nome": "Infraestrutura Urbana",
+   "funcao": "15",
+   "funcaoNome": "Urbanismo"
+  },
+  {
+   "codigo": "452",
+   "nome": "Serviços Urbanos",
+   "funcao": "15",
+   "funcaoNome": "Urbanismo"
+  },
+  {
+   "codigo": "453",
+   "nome": "Transportes Coletivos Urbanos",
+   "funcao": "15",
+   "funcaoNome": "Urbanismo"
+  },
+  {
+   "codigo": "481",
+   "nome": "Habitação Rural",
+   "funcao": "16",
+   "funcaoNome": "Habitação"
+  },
+  {
+   "codigo": "482",
+   "nome": "Habitação Urbana",
+   "funcao": "16",
+   "funcaoNome": "Habitação"
+  },
+  {
+   "codigo": "511",
+   "nome": "Saneamento Básico Rural",
+   "funcao": "17",
+   "funcaoNome": "Saneamento"
+  },
+  {
+   "codigo": "512",
+   "nome": "Saneamento Básico Urbano",
+   "funcao": "17",
+   "funcaoNome": "Saneamento"
+  },
+  {
+   "codigo": "541",
+   "nome": "Preservação e Conservação Ambiental",
+   "funcao": "18",
+   "funcaoNome": "Gestão Ambiental"
+  },
+  {
+   "codigo": "542",
+   "nome": "Controle Ambiental",
+   "funcao": "18",
+   "funcaoNome": "Gestão Ambiental"
+  },
+  {
+   "codigo": "543",
+   "nome": "Recuperação de Áreas Degradadas",
+   "funcao": "18",
+   "funcaoNome": "Gestão Ambiental"
+  },
+  {
+   "codigo": "544",
+   "nome": "Recursos Hídricos",
+   "funcao": "18",
+   "funcaoNome": "Gestão Ambiental"
+  },
+  {
+   "codigo": "545",
+   "nome": "Meteorologia",
+   "funcao": "18",
+   "funcaoNome": "Gestão Ambiental"
+  },
+  {
+   "codigo": "571",
+   "nome": "Desenvolvimento Científico",
+   "funcao": "19",
+   "funcaoNome": "Ciência e Tecnologia"
+  },
+  {
+   "codigo": "572",
+   "nome": "Desenvolvimento Tecnológico e Engenharia",
+   "funcao": "19",
+   "funcaoNome": "Ciência e Tecnologia"
+  },
+  {
+   "codigo": "573",
+   "nome": "Difusão do Conhecimento Científico e Tecnológico",
+   "funcao": "19",
+   "funcaoNome": "Ciência e Tecnologia"
+  },
+  {
+   "codigo": "605",
+   "nome": "Abastecimento",
+   "funcao": "20",
+   "funcaoNome": "Agricultura"
+  },
+  {
+   "codigo": "606",
+   "nome": "Extensão Rural",
+   "funcao": "20",
+   "funcaoNome": "Agricultura"
+  },
+  {
+   "codigo": "607",
+   "nome": "Irrigação",
+   "funcao": "20",
+   "funcaoNome": "Agricultura"
+  },
+  {
+   "codigo": "608",
+   "nome": "Promoção da Produção Agropecuária",
+   "funcao": "20",
+   "funcaoNome": "Agricultura"
+  },
+  {
+   "codigo": "609",
+   "nome": "Defesa Agropecuária",
+   "funcao": "20",
+   "funcaoNome": "Agricultura"
+  },
+  {
+   "codigo": "631",
+   "nome": "Reforma Agrária",
+   "funcao": "21",
+   "funcaoNome": "Organização Agrária"
+  },
+  {
+   "codigo": "632",
+   "nome": "Colonização",
+   "funcao": "21",
+   "funcaoNome": "Organização Agrária"
+  },
+  {
+   "codigo": "661",
+   "nome": "Promoção Industrial",
+   "funcao": "22",
+   "funcaoNome": "Indústria"
+  },
+  {
+   "codigo": "662",
+   "nome": "Produção Industrial",
+   "funcao": "22",
+   "funcaoNome": "Indústria"
+  },
+  {
+   "codigo": "663",
+   "nome": "Mineração",
+   "funcao": "22",
+   "funcaoNome": "Indústria"
+  },
+  {
+   "codigo": "664",
+   "nome": "Propriedade Industrial",
+   "funcao": "22",
+   "funcaoNome": "Indústria"
+  },
+  {
+   "codigo": "665",
+   "nome": "Normalização e Qualidade",
+   "funcao": "22",
+   "funcaoNome": "Indústria"
+  },
+  {
+   "codigo": "691",
+   "nome": "Promoção Comercial",
+   "funcao": "23",
+   "funcaoNome": "Comércio e Serviços"
+  },
+  {
+   "codigo": "692",
+   "nome": "Comercialização",
+   "funcao": "23",
+   "funcaoNome": "Comércio e Serviços"
+  },
+  {
+   "codigo": "693",
+   "nome": "Comércio Exterior",
+   "funcao": "23",
+   "funcaoNome": "Comércio e Serviços"
+  },
+  {
+   "codigo": "694",
+   "nome": "Serviços Financeiros",
+   "funcao": "23",
+   "funcaoNome": "Comércio e Serviços"
+  },
+  {
+   "codigo": "695",
+   "nome": "Turismo",
+   "funcao": "23",
+   "funcaoNome": "Comércio e Serviços"
+  },
+  {
+   "codigo": "721",
+   "nome": "Comunicações Postais",
+   "funcao": "24",
+   "funcaoNome": "Comunicações"
+  },
+  {
+   "codigo": "722",
+   "nome": "Telecomunicações",
+   "funcao": "24",
+   "funcaoNome": "Comunicações"
+  },
+  {
+   "codigo": "751",
+   "nome": "Conservação de Energia",
+   "funcao": "25",
+   "funcaoNome": "Energia"
+  },
+  {
+   "codigo": "752",
+   "nome": "Energia Elétrica",
+   "funcao": "25",
+   "funcaoNome": "Energia"
+  },
+  {
+   "codigo": "753",
+   "nome": "Combustíveis Minerais",
+   "funcao": "25",
+   "funcaoNome": "Energia"
+  },
+  {
+   "codigo": "754",
+   "nome": "Biocombustíveis",
+   "funcao": "25",
+   "funcaoNome": "Energia"
+  },
+  {
+   "codigo": "781",
+   "nome": "Transporte Aéreo",
+   "funcao": "26",
+   "funcaoNome": "Transporte"
+  },
+  {
+   "codigo": "782",
+   "nome": "Transporte Rodoviário",
+   "funcao": "26",
+   "funcaoNome": "Transporte"
+  },
+  {
+   "codigo": "783",
+   "nome": "Transporte Ferroviário",
+   "funcao": "26",
+   "funcaoNome": "Transporte"
+  },
+  {
+   "codigo": "784",
+   "nome": "Transporte Hidroviário",
+   "funcao": "26",
+   "funcaoNome": "Transporte"
+  },
+  {
+   "codigo": "785",
+   "nome": "Transportes Especiais",
+   "funcao": "26",
+   "funcaoNome": "Transporte"
+  },
+  {
+   "codigo": "811",
+   "nome": "Desporto de Rendimento",
+   "funcao": "27",
+   "funcaoNome": "Desporto e Lazer"
+  },
+  {
+   "codigo": "812",
+   "nome": "Desporto Comunitário",
+   "funcao": "27",
+   "funcaoNome": "Desporto e Lazer"
+  },
+  {
+   "codigo": "813",
+   "nome": "Lazer",
+   "funcao": "27",
+   "funcaoNome": "Desporto e Lazer"
+  },
+  {
+   "codigo": "841",
+   "nome": "Refinanciamento da Dívida Interna",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  },
+  {
+   "codigo": "842",
+   "nome": "Refinanciamento da Dívida Externa",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  },
+  {
+   "codigo": "843",
+   "nome": "Serviço da Dívida Interna",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  },
+  {
+   "codigo": "844",
+   "nome": "Serviço da Dívida Externa",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  },
+  {
+   "codigo": "845",
+   "nome": "Outras Transferências",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  },
+  {
+   "codigo": "846",
+   "nome": "Outros Encargos Especiais",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  },
+  {
+   "codigo": "847",
+   "nome": "Transferências para a Educação Básica",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  },
+  {
+   "codigo": "999",
+   "nome": "Reserva de Contingência",
+   "funcao": "28",
+   "funcaoNome": "Encargos Especiais"
+  }
+ ]
+}

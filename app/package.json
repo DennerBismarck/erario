@@ -1,0 +1,38 @@
+{
+  "name": "app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build --turbopack",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node --test test/ahp.test.js && tsx --test test/classificacao.test.ts test/importacao.test.ts test/previsao.test.ts test/auth.test.ts",
+    "dados:importar": "tsx scripts/importar-tce.ts",
+    "dados:enriquecer": "tsx scripts/importar-tce.ts --enriquecer",
+    "dados:estudos": "tsx scripts/semear-estudos.ts",
+    "usuarios:criar": "tsx --env-file=.env scripts/usuarios.ts",
+    "dados:atualizar": "tsx scripts/importar-tce.ts --atualizar",
+    "dados:pagamentos": "tsx scripts/pagamentos.ts",
+    "dados:comparativo": "tsx scripts/comparativo.ts",
+    "relatorio:numeros": "tsx scripts/glossario-tex.ts && tsx --env-file=.env scripts/numeros-tex.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.2",
+    "next": "^15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "tsx": "^4.20.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "^15.5.29",
+    "prisma": "^6.16.2",
+    "typescript": "^5"
+  }
+}

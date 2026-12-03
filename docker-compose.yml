@@ -1,0 +1,17 @@
+# Banco do Erário (PostgreSQL 16), ouvindo só em 127.0.0.1:5441.
+# Usa a rede do host (Linux). No Docker Desktop (Mac ou Windows), troque "network_mode: host" por
+#   ports: ["127.0.0.1:5441:5441"]
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: erario-db
+    network_mode: host
+    command: ["postgres", "-p", "5441", "-c", "listen_addresses=127.0.0.1"]
+    environment:
+      POSTGRES_USER: erario
+      POSTGRES_PASSWORD: erario
+      POSTGRES_DB: erario
+    volumes:
+      - erario_pg:/var/lib/postgresql/data
+volumes:
+  erario_pg:

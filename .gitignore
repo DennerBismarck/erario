@@ -1,0 +1,29 @@
+# dependências e builds
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# segredos: copie app/.env.example para app/.env
+.env
+.env.*
+!.env.example
+
+# cópia local dos dados baixados do TCE-RN e do IBGE (refeita pelos scripts de carga)
+app/dados/
+
+# arquivos intermediários do LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# versões descartadas do projeto (guardadas só localmente)
+arquivo/
+
+# sistema
+.DS_Store

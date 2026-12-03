@@ -1,0 +1,225 @@
+// Erário: esquema estrela das despesas públicas (fato: empenho) + estudos de contratação (AHP).
+// Fonte dos dados: API de Dados Abertos do TCE-RN (SIAI), dados não auditados.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Jurisdicionado do TCE-RN (prefeitura, fundo municipal...)
+model Jurisdicionado {
+  id          Int      @id // identificadorUnidade do TCE-RN
+  codigo      String   // codigoOrgao, ex.: PMIPUEIRA
+  nome        String
+  cnpj        String?
+  municipio   String
+  empenhos    Empenho[]
+  dotacoes    Dotacao[]
+  dispensas   Dispensa[]
+  unidades    UnidadeOrcamentaria[]
+}
+
+/// Unidade orçamentária (classificação institucional), ex.: 08008
+model UnidadeOrcamentaria {
+  id               Int            @id @default(autoincrement())
+  jurisdicionadoId Int
+  codigo           String
+  nome             String
+  nomeInferido     Boolean        @default(true) // deduzido das justificativas, não informado pelo TCE
+  jurisdicionado   Jurisdicionado @relation(fields: [jurisdicionadoId], references: [id])
+  empenhos         Empenho[]
+
+  @@unique([jurisdicionadoId, codigo])
+}
+
+/// Subfunção de governo (Portaria MOG nº 42/1999)
+model Subfuncao {
+  codigo     String    @id
+  nome       String
+  funcao     String
+  funcaoNome String
+  empenhos   Empenho[]
+}
+
+/// Credor. CNPJ é dado público de empresa; CPF nunca é guardado em claro.
+model Credor {
+  id          Int       @id @default(autoincrement())
+  chave       String    @unique // CNPJ (14 dígitos) ou hash do CPF
+  tipo        String    // PJ | PF
+  documento   String    // CNPJ formatado ou CPF mascarado
+  nome        String?
+  nomeFonte   String?   // contratos TCE-RN, cnpj (consulta pública) ...
+  empenhos    Empenho[]
+  dispensas   Dispensa[]
+}
+
+/// Fato: empenho (Anexo 14 do SIAI)
+model Empenho {
+  id               Int                 @id @default(autoincrement())
+  jurisdicionadoId Int
+  numero           String
+  data             DateTime            @db.Date
+  ano              Int
+  mes              String              // AAAA-MM
+  valor            Decimal             @db.Decimal(16, 2)
+  processo         String?
+  justificativa    String
+  programatica     String?
+  grupo            String              // pessoal | fornecedores | divida_outros
+  categoria        String              // classificação por palavras-chave da justificativa
+  unidadeId        Int
+  subfuncaoCodigo  String
+  credorId         Int
+  fonte            String              @default("tce") // tce | planilha
+  valorLiquidado   Decimal?            @db.Decimal(16, 2) // consultado no Anexo 14 (liquidações) para os maiores empenhos
+  valorPago        Decimal?            @db.Decimal(16, 2)
+  pagamentoEm      DateTime?           // quando liquidado/pago foi consultado
+  loteId           Int?
+  lote             LoteImportacao?     @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  jurisdicionado   Jurisdicionado      @relation(fields: [jurisdicionadoId], references: [id])
+  unidade          UnidadeOrcamentaria @relation(fields: [unidadeId], references: [id])
+  subfuncao        Subfuncao           @relation(fields: [subfuncaoCodigo], references: [codigo])
+  credor           Credor              @relation(fields: [credorId], references: [id])
+
+  @@unique([jurisdicionadoId, numero, data])
+  @@index([mes])
+  @@index([grupo, categoria])
+}
+
+/// Balanço orçamentário (Anexo 01), por natureza da despesa
+model Dotacao {
+  id                 Int            @id @default(autoincrement())
+  jurisdicionadoId   Int
+  ano                Int
+  bimestre           Int
+  grupo              String
+  elemento           String
+  dotacaoAtualizada  Decimal        @db.Decimal(16, 2)
+  empenhadoAte       Decimal        @db.Decimal(16, 2)
+  liquidadoAte       Decimal        @db.Decimal(16, 2)
+  pagoAte            Decimal        @db.Decimal(16, 2)
+  jurisdicionado     Jurisdicionado @relation(fields: [jurisdicionadoId], references: [id])
+
+  @@index([jurisdicionadoId, ano, bimestre])
+}
+
+/// Termo de dispensa de licitação (Anexo 38)
+model Dispensa {
+  id               Int            @id @default(autoincrement())
+  jurisdicionadoId Int
+  processo         String
+  termo            String
+  data             DateTime?      @db.Date
+  ano              Int
+  tipoObjeto       String
+  objeto           String
+  valor            Decimal        @db.Decimal(16, 2)
+  link             String?
+  credorId         Int?
+  jurisdicionado   Jurisdicionado @relation(fields: [jurisdicionadoId], references: [id])
+  credor           Credor?        @relation(fields: [credorId], references: [id])
+
+  @@unique([jurisdicionadoId, processo, termo, ano])
+}
+
+/// Lote de empenhos importado de planilha (dados que não estão no portal). O arquivo não é guardado.
+model LoteImportacao {
+  id               Int       @id @default(autoincrement())
+  jurisdicionadoId Int
+  arquivo          String
+  linhas           Int
+  total            Decimal   @db.Decimal(16, 2)
+  observacao       String?
+  criadoEm         DateTime  @default(now())
+  empenhos         Empenho[]
+}
+
+/// Conferência de um alerta pelo controle interno
+model AlertaConferencia {
+  chave      String   @id // tipo + identificadores do alerta
+  status     String   // aberto | verificado
+  nota       String?
+  atualizado DateTime @updatedAt
+}
+
+/// Estudo de contratação com AHP
+model Estudo {
+  id            Int            @id @default(autoincrement())
+  titulo        String
+  objetivo      String
+  contexto      String
+  ficticio      Boolean        @default(false)
+  tipo          String         @default("solucao") // solucao (ETP) | priorizacao (plano de contratações)
+  orcamento     Float?         // priorização: orçamento disponível
+  campoCusto    String?        // priorização: critério numérico que é o custo da demanda
+  criterios     Json           // [{nome, descricao, tipo: 'dado'|'par', campo?, menorEhMelhor?, unidade?}]
+  alternativas  Json           // [{nome, nota?, ...campos numéricos}]
+  avaliacao     Json           // { [indiceCriterio]: { "i-j": valor } }
+  criadoEm      DateTime       @default(now())
+  participantes Participante[]
+}
+
+/// Participante de um estudo; vota pelo link com o token
+model Participante {
+  id          Int       @id @default(autoincrement())
+  estudoId    Int
+  nome        String
+  papel       String
+  token       String    @unique
+  julgamentos Json?     // { "i-j": valor } sobre os critérios
+  respondidoEm DateTime?
+  estudo      Estudo    @relation(fields: [estudoId], references: [id], onDelete: Cascade)
+}
+
+/// Conferência manual da categoria atribuída por palavras-chave (mede a taxa de acerto)
+model ClassificacaoConferida {
+  chave            String   @id // órgão:número:data do empenho
+  categoriaSistema String
+  categoriaCorreta String
+  conferidoEm      DateTime @default(now())
+}
+
+/// Registro de cada carga dos dados do TCE-RN
+model Carga {
+  id     Int       @id @default(autoincrement())
+  inicio DateTime  @default(now())
+  fim    DateTime?
+  status String    // executando | concluida | erro
+  resumo String?
+}
+
+/// Município para o comparativo regional (população estimada do IBGE)
+model Municipio {
+  codigoIbge  Int                    @id
+  nome        String
+  populacao   Int
+  anoPop      Int
+  agregados   ComparativoMunicipal[]
+}
+
+/// Empenhado por município, ano, grupo e categoria (só agregados; empenhos de outros municípios não são guardados)
+model ComparativoMunicipal {
+  id         Int       @id @default(autoincrement())
+  codigoIbge Int
+  ano        Int
+  grupo      String
+  categoria  String
+  valor      Decimal   @db.Decimal(16, 2)
+  municipio  Municipio @relation(fields: [codigoIbge], references: [codigoIbge], onDelete: Cascade)
+
+  @@unique([codigoIbge, ano, grupo, categoria])
+}
+
+/// Usuário do sistema (gestor | controle | leitura)
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  nome      String
+  perfil    String
+  senhaHash String
+  criadoEm  DateTime @default(now())
+}

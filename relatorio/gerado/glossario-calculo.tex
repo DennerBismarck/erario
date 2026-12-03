@@ -1,0 +1,10 @@
+% Gerado por app/scripts/glossario-tex.ts a partir de app/src/lib/glossario.ts. Não edite à mão.
+\begin{description}
+  \item[Matriz de comparação] Célula (i, j) = quanto o item da linha é mais importante que o da coluna, na escala de 1 a 9. A célula (j, i) é o inverso.
+  \item[Normalização] Cada célula dividida pela soma da sua coluna.
+  \item[Vetor de prioridades] Média de cada linha da matriz normalizada: são os pesos.
+  \item[$\lambda_{\max}$] Média das razões entre (matriz $\times$ pesos) e os pesos. Numa matriz perfeitamente coerente, é igual a n.
+  \item[CI] Índice de consistência: ($\lambda_{\max}$ $-$ n) / (n $-$ 1).
+  \item[RI] Índice aleatório de Saaty: consistência média de matrizes preenchidas ao acaso, do mesmo tamanho.
+  \item[CR] CI / RI. Até 0,10, o julgamento é aceito.
+\end{description}

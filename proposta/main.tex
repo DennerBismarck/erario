@@ -1,0 +1,511 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs,tabularx,array}
+\usepackage{amsmath}
+\usepackage{xurl}
+\usepackage{tikz}
+\usepackage{xspace}
+\usetikzlibrary{arrows.meta,positioning}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\sloppy
+
+% números calculados do banco por app/scripts/numeros-tex.ts (npm run relatorio:numeros)
+\input{../relatorio/gerado/numeros.tex}
+\graphicspath{{../relatorio/figuras/}}
+
+\title{Erário: um Sistema de Apoio à Decisão para a gestão\\
+  dos gastos públicos municipais com dados abertos do TCE-RN}
+
+\author{Denner Bismarck de Lucena França\inst{1},
+  Stênio Éric Barrêto da Costa\inst{1}}
+
+\address{Departamento de Computação e Tecnologia (DCT)\\
+  Centro de Ensino Superior do Seridó (CERES)\\
+  Universidade Federal do Rio Grande do Norte (UFRN) -- Caicó, RN -- Brasil\\[2mm]
+  DCT2403 -- Sistemas de Apoio à Decisão -- Prof. Flavius Gorgônio
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  This document presents Erário, a Decision Support System (DSS) for the
+  spending of Caicó, the main city of the Seridó region of Rio Grande do
+  Norte, Brazil, built on the open data published by the state audit court
+  (TCE-RN). It loads every expense commitment of the city hall and of the
+  health and social assistance funds since January 2024, organizes them in an
+  OLAP cube, measures spending trends with regression over twelve-month moving
+  sums, forecasts the year with seasonal indices, flags points for internal
+  audit with anomaly detection and audit rules whose thresholds scale with the
+  size of the municipality, and supports procurement planning with the
+  Analytic Hierarchy Process (AHP). Every screen explains what it is for and
+  what each indicator means.
+\end{abstract}
+
+\begin{resumo}
+  Este documento apresenta o Erário, um Sistema de Apoio à Decisão (SAD) sobre
+  os gastos de \MunLocal, construído com os dados abertos do Tribunal de
+  Contas do Estado (TCE-RN). O sistema carrega \NEmpenhos empenhos da
+  Prefeitura e dos fundos de Saúde e de Assistência Social, de \PerInicio a
+  \PerFim, organiza-os em um cubo OLAP, mede tendências com regressão sobre a
+  soma móvel de 12 meses, projeta o ano com índices sazonais, aponta pontos de
+  atenção para o controle interno com detecção de anomalias e regras de
+  auditoria cujos limites acompanham o porte do município, e apoia o
+  planejamento das contratações com o Processo de Análise Hierárquica (AHP).
+  Cada tela explica para que serve e o que cada indicador quer dizer.
+\end{resumo}
+
+% ---------------------------------------------------------------------------
+\section{Introdução}
+
+Um Sistema de Apoio à Decisão combina modelos e dados para resolver problemas
+semiestruturados, com envolvimento intensivo de quem decide
+\cite{gorgonio-apresentacao}. Esta proposta aplica essa ideia aos gastos de
+Caicó, principal cidade do Seridó potiguar, com \MunPop habitantes (IBGE,
+\MunPopAno), onde fica o campus da UFRN que oferece a disciplina. O município
+é um parâmetro de configuração: o mesmo sistema serve a qualquer prefeitura do
+estado, inclusive às pequenas, onde a equipe é menor e o apoio à decisão faz
+mais diferença.
+
+\subsection{Cenário}
+
+Toda despesa municipal passa por empenho, liquidação e pagamento, e as
+prefeituras do Rio Grande do Norte enviam esses registros ao TCE-RN pelo
+Sistema Integrado de Auditoria Informatizada (SIAI), e o tribunal os publica
+numa API de dados abertos, em CSV e JSON \cite{tcern-api}. Os dados,
+portanto, existem e são públicos. Falta transformá-los em informação para três
+públicos: o prefeito e os secretários, que precisam saber onde o gasto cresce;
+o controle interno, que precisa saber o que conferir primeiro; e a equipe de
+planejamento das contratações, que precisa justificar a solução escolhida antes
+de licitar.
+
+\subsection{Problema enfrentado}
+
+As decisões recorrentes são três: \textbf{onde agir} (que área ou fornecedor
+cresce acima do esperado), \textbf{o que conferir} (quais empenhos merecem
+verificação) e \textbf{como contratar} (qual a melhor solução para um serviço,
+exigência do estudo técnico preliminar da Lei 14.133/2021, art.~18, §1º, V
+\cite{lei14133}). Quatro dificuldades tornam essas decisões difíceis sem
+apoio:
+
+\begin{itemize}
+  \item \textbf{Volume para uma equipe pequena.} Foram \EmpAnoAnt empenhos
+    em \AnoAnt, em \NUnidades unidades orçamentárias e com \NCredores
+    credores, para um controle interno de poucas pessoas, que não consegue
+    conferir tudo e precisa saber por onde começar.
+  \item \textbf{O dado bruto engana.} Empenho é compromisso, não pagamento.
+    Despesas de consumo são empenhadas por estimativa ou de forma global
+    (Lei 4.320/1964, art.~60, §§ 2º e 3º \cite{lei4320}), o que faz janeiro
+    parecer um pico. A sazonalidade (férias escolares, festas) também confunde
+    a leitura mês a mês.
+  \item \textbf{Falta de referência.} Sem comparação com o próprio histórico
+    e com os municípios vizinhos, é difícil saber se um gasto está alto.
+  \item \textbf{Comparação de soluções sem método.} O guia do TCU pede
+    comparar o custo-benefício e considerar aspectos qualitativos, mas não
+    indica como ponderá-los \cite{tcu-etp}.
+\end{itemize}
+
+\subsection{Possibilidades de solução}
+
+O portal da transparência publica, mas não analisa. Os relatórios do sistema
+contábil olham cada período isoladamente. Ferramentas genéricas de BI exigem
+um analista e não trazem as regras do setor público. A alternativa proposta é
+um SAD que junta as três decisões, usa os modelos da disciplina e lê os dados
+oficiais do TCE-RN.
+
+% ---------------------------------------------------------------------------
+\section{Os dados}
+
+\subsection{Fonte e cobertura}
+
+O Erário consome a API de Dados Abertos do TCE-RN \cite{tcern-api}: empenhos
+(Anexo 14), balanço orçamentário (Anexo 01), dispensas de licitação (Anexo 38)
+e contratos (Anexo 13). Foram carregados os três órgãos de Caicó que
+movimentam o orçamento do Executivo (Prefeitura, Fundo Municipal de Saúde e
+Fundo Municipal de Assistência Social), de \PerInicio a \PerFim:
+\textbf{\NEmpenhos empenhos} (\TotPeriodo), \NCredoresPJ credores pessoas
+jurídicas, \NCredoresPF pessoas físicas e \NDispensas termos de dispensa. O
+município é um parâmetro de configuração: para usar o sistema em outra
+prefeitura, como Ipueira, basta trocar os identificadores do TCE-RN e do IBGE
+em um arquivo e rodar a carga. A razão social das empresas vem dos
+contratos e de consulta pública de CNPJ; a população, do IBGE.
+
+\subsection{Tratamento}
+
+\begin{itemize}
+  \item \textbf{Classificação.} O Anexo 14 não traz a natureza da despesa de
+    cada empenho. A dimensão principal é a subfunção oficial (Portaria MOG
+    nº 42/1999 \cite{portaria42}); a secundária é uma categoria atribuída por
+    regras de palavras-chave sobre a justificativa, explícitas e testadas.
+    Em \AnoAtual, \PctOutros do valor com fornecedores ficou sem categoria.
+  \item \textbf{Grupos.} Pessoal e encargos, fornecedores e serviços, e
+    dívida, devoluções e repasses são separados, porque só o segundo grupo
+    interessa aos alertas.
+  \item \textbf{Período comum.} O último mês considerado é o último em que
+    todos os órgãos têm dados, para um mês incompleto não parecer queda.
+  \item \textbf{Conferência de totais.} Em \AnoAnt o balanço da Prefeitura
+    registra \BalEmpenhado empenhados, e o detalhamento por empenho soma
+    \BalAnexoQuatorze. Quando os dois não fecham, o sistema mostra a diferença
+    em vez de escondê-la, porque os dados abertos não explicam a causa.
+  \item \textbf{Planilhas.} A Prefeitura pode importar empenhos que ainda não
+    estão no portal (XLSX ou CSV), em lotes que podem ser desfeitos. Cada
+    registro indica a fonte, e uma recarga do TCE-RN não apaga as planilhas.
+\end{itemize}
+
+\subsection{Privacidade}
+
+O TCE-RN publica o CPF de pessoas físicas já mascarado. O Erário guarda só a
+máscara e um código derivado dela, e não exibe a justificativa de empenhos de
+pessoas físicas: elas trazem, por exemplo, nomes de pacientes transportados
+para tratamento, dado pessoal sensível pela LGPD (art.~5º, II) \cite{lgpd}.
+Pessoas físicas também nunca entram nos alertas. Num município pequeno isso
+pesa mais, porque poucos dados bastam para identificar alguém. O código é
+público, mas o banco e a cópia dos dados ficam fora do repositório. O sistema é
+uma análise acadêmica de dados públicos não auditados e não se apresenta como
+sistema oficial da Prefeitura.
+
+% ---------------------------------------------------------------------------
+\section{Modelos de decisão}
+
+\begin{table}[!htb]
+\centering
+\caption{Módulos do Erário e os conteúdos da disciplina que os sustentam.}
+\label{tab:modelos}
+\small
+\begin{tabularx}{\textwidth}{lYY}
+\toprule
+Módulo & Pergunta & Modelo (conteúdo da disciplina) \\
+\midrule
+Painel e Despesas & Quanto, onde e com quem se gasta? Quanto deve fechar o ano? & BI, OLAP, cubo em esquema estrela (Semana 04); séries temporais (Semana 15) \\
+Tendências & Onde o gasto está crescendo? & Regressão e séries temporais (Semanas 14 e 15) \\
+Alertas & O que conferir primeiro? & Detecção de anomalias (Semana 10), séries temporais e regras de auditoria \\
+Comparativo & Gastamos mais que os vizinhos? & BI com indicador por habitante e mediana regional \\
+Contratação & Qual a melhor solução? O que cabe no orçamento? & AHP com grupo e sensibilidade (Semana 09) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cubo de despesas (BI e OLAP)}
+
+Cada empenho é um fato com uma medida (o valor) e as dimensões órgão, unidade
+orçamentária, subfunção, categoria, credor, mês e fonte, em esquema estrela
+\cite{gorgonio-bi}. A tela de despesas faz agregação, detalhamento
+(\textit{drill-down}: grupo, categoria, credor, mês) e fatias por filtro.
+
+\subsection{Tendência (regressão e séries temporais)}
+
+Para cada série (categoria, unidade ou credor), o Erário ajusta uma regressão
+linear por mínimos quadrados sobre a \textit{soma móvel de 12 meses}, que
+remove a sazonalidade \cite{ragsdale,gorgonio-regressao}. A inclinação $b_1$ é
+o crescimento em reais por mês, e o $R^2$ mede o ajuste. A rotina reproduz o
+exemplo do livro usado em sala: $b_0 = 36{,}342$, $b_1 = 5{,}550$,
+$R^2 = 0{,}9691$ e $S_e = 20{,}421$.
+
+\subsection{Pontos de atenção}
+
+O primeiro desenho dos alertas foi calibrado em dados simulados e, nos dados
+reais de Caicó gerou 1.709 alertas, quase todos
+falsos: folha de pagamento misturada a
+compras, credores com contratos de tamanhos muito diferentes, empenhos por
+estimativa. As regras foram ajustadas ao que o empenho público é:
+
+\begin{itemize}
+  \item \textbf{Escopo.} Só despesas com fornecedores e serviços; folha,
+    dívida, repasses e pessoas físicas ficam de fora.
+  \item \textbf{Possível duplicidade.} Mesmo credor, mesmo valor e mesma
+    justificativa, no mesmo mês e com até 7 dias de diferença. A exigência do
+    mesmo mês veio da conferência manual: parcelas mensais de um contrato
+    (31/07 e 01/08) não são duplicidade.
+  \item \textbf{Empenho atípico (mineração de dados).} Escore $z$ modificado
+    \cite{iglewicz1993,nist}, $z = 0{,}6745\,(x-\tilde{x})/\mathrm{MAD}$,
+    calculado sobre o histórico do mesmo credor na mesma unidade e categoria
+    \cite{gorgonio-mineracao}. Só o desvio extremo vira alerta ($z > 6$,
+    valor ao menos 5 vezes o típico e acima do limite de valor), e empenhos por
+    estimativa ou globais (energia, água, combustível, janeiro) não contam.
+  \item \textbf{Mês acima do esperado (séries temporais).} Tendência linear
+    com fatores sazonais multiplicativos do primeiro ano, adaptada do modelo
+    visto em sala \cite{gorgonio-series}: o mês é marcado quando passa do
+    limite $\hat{Y} + 2S_e$ e fica ao menos 20\% acima do previsto e acima do
+    limite de valor.
+  \item \textbf{Limites proporcionais ao porte.} Os valores mínimos são
+    frações do gasto anual com fornecedores: 0,005\% para duplicidade, 0,1\%
+    para atípico e 0,02\% para o excesso do mês. Em \MunNome, com \LimBase
+    de gasto com fornecedores nos últimos 12 meses, isso dá \LimDup, \LimAtp e
+    \LimMes. Com limites fixos, um município pequeno quase não teria alertas
+    e um grande teria alertas demais.
+  \item \textbf{Fracionamento.} Não é apontado. O TCE-RN não informa o
+    fundamento legal de cada dispensa (valor, emergência, inexigibilidade), e
+    sem isso a regra do art.~75 da Lei 14.133/2021 não pode ser aplicada com
+    segurança. O módulo de dispensas apenas organiza o que foi informado.
+\end{itemize}
+
+Todo alerta é um ponto para conferência, nunca uma conclusão, e o controle
+interno registra no sistema o que verificou.
+
+\subsection{Escolha da solução a contratar (AHP)}
+
+O AHP é usado na fase de planejamento, para escolher o tipo de solução no
+estudo técnico preliminar; ele não julga propostas de licitação, que seguem os
+critérios objetivos do edital (arts.~5º e 33 da Lei 14.133/2021)
+\cite{lei14133}. O gestor cria o estudo pela tela: critérios numéricos (menor
+ou maior é melhor) ou comparados aos pares, alternativas e participantes. Cada
+participante vota por um link próprio, sem login; o sistema calcula o vetor de
+prioridades e a razão de consistência $CR = CI/RI$ como nos slides
+\cite{saaty1980,saaty2008,gorgonio-ahp}, recusa votos com $CR > 0{,}10$ e
+aponta a comparação mais incoerente. Os votos são agregados pela média
+geométrica \cite{forman1998}, e a análise de sensibilidade mostra a partir de
+que peso a recomendação mudaria. O resultado vira o texto da justificativa do
+ETP. O mesmo método prioriza as demandas do plano anual de contratações: em
+ordem de pontuação, entra cada demanda que ainda cabe no orçamento. O motor
+reproduz o exemplo resolvido em sala: pesos 0,283, 0,074 e 0,643,
+$CR = 0{,}056$ e 43,56\% para a primeira alternativa.
+
+% ---------------------------------------------------------------------------
+\section{O sistema}
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  layer/.style={draw, thick, rounded corners=3pt, align=center, fill=gray!6,
+    inner sep=5pt, text width=12.2cm, minimum height=10mm},
+  arr/.style={{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}, thick}
+]
+\node[layer] (ui) {\textbf{Interface (Next.js)}\\
+  painel, despesas, tendências, alertas, dispensas, comparativo, relatório,
+  estudos e votação, importação, com explicação de cada indicador};
+\node[layer, below=6mm of ui] (mod) {\textbf{Base de modelos}\\
+  cubo OLAP, regressão e tendência sazonal, anomalias (MAD), regras de
+  auditoria, AHP com grupo e sensibilidade};
+\node[layer, below=6mm of mod] (dad) {\textbf{Base de dados (PostgreSQL)}\\
+  esquema estrela de empenhos, balanço, dispensas, estudos e votos, lotes de
+  planilha, carga das APIs do TCE-RN e do IBGE};
+\draw[arr] (ui) -- (mod);
+\draw[arr] (mod) -- (dad);
+\end{tikzpicture}
+\caption{Arquitetura do Erário nos três componentes de um SAD \cite{sprague1991}.}
+\label{fig:arquitetura}
+\end{figure}
+
+O Erário é uma aplicação web (Next.js, React e TypeScript) com banco
+PostgreSQL acessado pelo Prisma. Os motores de análise e de AHP são
+bibliotecas independentes da interface, cobertas por 33 testes automáticos:
+os exemplos de regressão e de AHP dos slides, as regras de classificação com
+textos reais do SIAI e a importação de planilhas (total exato, reenvio sem
+duplicar, desfazer) e a projeção (recuperação de tendência e sazonalidade
+conhecidas). Uma carga baixa cada órgão e ano da API uma única vez,
+guarda o arquivo bruto em cache e grava no banco; o aplicativo nunca depende
+da API para funcionar. Cada página diz, abaixo do título, para que serve, e
+termina com um bloco ``Como ler esta página'' que explica o método e cada
+indicador; os mesmos textos alimentam o relatório de funcionalidades que
+acompanha esta proposta.
+
+% ---------------------------------------------------------------------------
+\section{Resultados com os dados de Caicó}
+
+De janeiro a \MesFim de \AnoAtual, os três órgãos empenharam
+\textbf{\TotAtual}, \VarTot em relação ao mesmo período de \AnoAnt: \PctPessoal
+em pessoal e encargos, \PctForn em fornecedores e serviços e \PctDivida em
+dívida, devoluções e repasses. O gasto com fornecedores somou \FornAtual
+(\VarForn), com destaque para \CatTopUm (\CatTopUmValor), \CatTopDois
+(\CatTopDoisValor) e \CatTopTres (\CatTopTresValor). A projeção por séries
+temporais (tendência com índices sazonais, como no exemplo da WaterCraft)
+estima \ProjForn com fornecedores no ano (faixa de \ProjFornInf a
+\ProjFornSup). Em testes retroativos com estes dados, o total previsto para um
+trimestre errou entre \BacktestMin e \BacktestMax: o gasto empenhado é
+irregular, e a projeção serve como ordem de grandeza. A
+Figura~\ref{fig:painel} mostra o painel.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.82\textwidth]{painel.png}
+\caption{Painel do Erário com os dados de Caicó (TCE-RN, até \PerFim).}
+\label{fig:painel}
+\end{figure}
+
+\textbf{Tendências.} Nos últimos 12 meses, o maior aumento em reais foi em
+\AumentoCat (\AumentoValor a mais, \AumentoVar, $R^2$ de \AumentoRdois), e a
+maior redução, em \QuedaCat (\QuedaValor a menos, \QuedaVar)
+(Figura~\ref{fig:tendencias}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.9\textwidth]{tendencias.png}
+\caption{Tendências por categoria: soma de 12 meses, reta de regressão e gasto mensal.}
+\label{fig:tendencias}
+\end{figure}
+
+\textbf{Pontos de atenção.} Com as regras da Seção 3.3, o sistema aponta
+\NAlertas pontos: \NAlertasDup possíveis duplicidades, \NAlertasMes meses acima
+do esperado e \NAlertasAtp empenhos atípicos. São pontos para o controle
+interno conferir, não irregularidades confirmadas, e por isso esta proposta
+não cita os credores envolvidos.
+
+\textbf{Comparativo e dispensas.} Em \CompAno, entre os \CompN municípios da
+Região Geográfica Imediata de Caicó com dados, \MunNome empenhou \CompPorHab
+por habitante com fornecedores e serviços (\CompPosicao), \CompVar em
+relação à mediana regional (\CompMediana). O indicador divide o gasto pela
+população residente, mas Caicó, como polo regional, atende também moradores dos
+vizinhos, sobretudo na saúde; e num município pequeno os custos fixos se dividem
+por poucos habitantes. A posição serve de referência, não de medida de
+eficiência.\CompCobertura Termos de dispensa informados:
+\DispResumo.
+
+\textbf{Contratação.} O sistema traz três estudos de exemplo, rotulados como
+fictícios: a escolha da solução para o transporte escolar rural (o grupo de
+\TranspN participantes recomenda \TranspVencedora, com \TranspPontos), o
+plano de contratações de 2027 (\PlanoCabem das \PlanoN demandas cabem no
+orçamento de \PlanoOrc) e o exemplo resolvido em sala, usado para validar o
+cálculo. Novos estudos são criados pela tela.
+
+% ---------------------------------------------------------------------------
+\section{Potencial comercial}
+
+Como a API do TCE-RN cobre todos os municípios do estado, o mesmo sistema
+serve a qualquer prefeitura potiguar sem integração com o sistema contábil
+local: mudar de município é trocar um arquivo de configuração e rodar a
+carga. Os clientes naturais são o controle interno e a
+secretaria de finanças de prefeituras pequenas e médias, as assessorias contábeis que atendem várias
+prefeituras e as câmaras municipais. A cobrança estimada é uma assinatura
+mensal por município (de cerca de R\$~490 a R\$~1.500 conforme o porte, valores
+ainda sem pesquisa de preço). O diferencial é reunir análise de despesas,
+pontos de atenção com regras do setor público e estudo de contratação com
+AHP, com modelos explicáveis que o gestor confere passo a passo.
+
+% ---------------------------------------------------------------------------
+\section{Resultados esperados e próximos passos}
+
+\begin{itemize}
+  \item \textbf{Atingido:} modelos validados contra os exemplos dos slides;
+    carga dos dados reais de Caicó; painel, despesas, tendências, alertas,
+    dispensas, comparativo regional, relatório mensal e contratação com AHP
+    funcionando; projeção do ano com erro medido; priorização do plano de
+    contratações com orçamento; liquidado e pago dos maiores empenhos;
+    importação de planilhas; exportação em CSV; login com perfis; atualização
+    agendável da carga; explicação de cada indicador nas telas; 33 testes
+    automáticos.
+  \item \textbf{Documentação:} relatório das funcionalidades, com cada tela
+    descrita em detalhe, e código aberto no GitHub.
+  \item \textbf{Próximos passos:} conferir a amostra de classificação e
+    publicar a taxa de acerto; estender o liquidado e pago a todos os
+    empenhos; avisar por e-mail quando surgir um novo ponto de atenção.
+  \item \textbf{Validação com usuários (após a disciplina):} apresentar os
+    pontos de atenção ao controle interno da Prefeitura e registrar quantos se
+    confirmam.
+\end{itemize}
+
+\subsection{Riscos}
+
+O principal risco é o uso indevido dos alertas como acusação; por isso o
+sistema os apresenta como pontos de conferência, exclui pessoas físicas e
+explica o método de cada um. Os dados do SIAI não são auditados e o
+detalhamento por empenho não fecha com o balanço, o que limita conclusões
+sobre totais. A classificação por palavras-chave pode errar casos
+específicos. Num município pequeno há pouco histórico por credor, e os
+métodos estatísticos disparam menos; os limites proporcionais compensam só
+em parte. Por fim, as faixas de preço do modelo comercial são estimativas.
+
+% ---------------------------------------------------------------------------
+\begin{thebibliography}{99}
+\small
+
+\bibitem{lei4320}
+BRASIL. Lei nº 4.320, de 17 de março de 1964. Normas gerais de direito
+financeiro. Art.~60.
+
+\bibitem{lei14133}
+BRASIL. Lei nº 14.133, de 1º de abril de 2021. Lei de Licitações e Contratos
+Administrativos. Disponível em:
+\url{https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm}.
+Acesso em: 19 nov.~2026.
+
+\bibitem{lgpd}
+BRASIL. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de
+Dados Pessoais (LGPD). Art.~5º, II.
+
+\bibitem{portaria42}
+BRASIL. Ministério do Orçamento e Gestão. Portaria nº 42, de 14 de abril de
+1999. Anexo: funções e subfunções de governo. Reprodução da SEF/SC disponível
+em: \url{https://sef.sc.gov.br/api-portal/Documento/Ver/6391}. Acesso em:
+23 nov.~2026.
+
+\bibitem{tcu-etp}
+BRASIL. Tribunal de Contas da União. \textit{Licitações e contratos:
+orientações e jurisprudência do TCU}. Levantamento de mercado. Disponível em:
+\url{https://licitacoesecontratos.tcu.gov.br/4-1-5-levantamento-de-mercado/}.
+Acesso em: 19 nov.~2026.
+
+\bibitem{forman1998}
+FORMAN, E.; PENIWATI, K. Aggregating individual judgments and priorities with
+the analytic hierarchy process. \textit{European Journal of Operational
+Research}, v.~108, n.~1, p.~165--169, 1998.
+
+\bibitem{gorgonio-apresentacao}
+GORGÔNIO, F. \textit{Apresentação da Disciplina}. Slides da disciplina DCT2403
+-- Sistemas de Apoio à Decisão. UFRN/CERES, 2026. Citando TURBAN, E.;
+VOLONINO, L., 2013.
+
+\bibitem{gorgonio-bi}
+GORGÔNIO, F. \textit{Business Intelligence e Data Warehouse}. Slides da
+disciplina DCT2403. UFRN/CERES, 2026.
+
+\bibitem{gorgonio-ahp}
+GORGÔNIO, F. \textit{AHP -- Analytic Hierarchy Process}. Slides da disciplina
+DCT2403. UFRN/CERES, 2026.
+
+\bibitem{gorgonio-mineracao}
+GORGÔNIO, F. \textit{Mineração de Dados}. Slides da disciplina DCT2403.
+UFRN/CERES, 2026.
+
+\bibitem{gorgonio-regressao}
+GORGÔNIO, F. \textit{Análise de regressão}. Slides da disciplina DCT2403,
+baseados em Ragsdale, cap.~9. UFRN/CERES, 2026.
+
+\bibitem{gorgonio-series}
+GORGÔNIO, F. \textit{Séries Temporais}. Slides da disciplina DCT2403.
+UFRN/CERES, 2026.
+
+\bibitem{iglewicz1993}
+IGLEWICZ, B.; HOAGLIN, D. C. \textit{How to Detect and Handle Outliers}.
+Milwaukee: ASQC Quality Press, 1993. (The ASQC Basic References in Quality
+Control: Statistical Techniques, v.~16).
+
+\bibitem{nist}
+NIST/SEMATECH. \textit{e-Handbook of Statistical Methods}. Seção 1.3.5.17,
+Detection of Outliers. Disponível em:
+\url{https://itl.nist.gov/div898/handbook/eda/section3/eda35h.htm}.
+Acesso em: 19 nov.~2026.
+
+\bibitem{ragsdale}
+RAGSDALE, C. T. \textit{Modelagem de planilha e análise de decisão: uma
+introdução prática a business analytics}. São Paulo: Cengage Learning, 2014.
+
+\bibitem{saaty1980}
+SAATY, T. L. \textit{The Analytic Hierarchy Process}. New York: McGraw-Hill,
+1980.
+
+\bibitem{saaty2008}
+SAATY, T. L. Decision making with the analytic hierarchy process.
+\textit{International Journal of Services Sciences}, v.~1, n.~1, p.~83--98,
+2008.
+
+\bibitem{sprague1991}
+SPRAGUE, R. H.; WATSON, H. J. (org.). \textit{Sistema de apoio à decisão:
+colocando a teoria em prática}. Rio de Janeiro: Campus, 1991.
+
+\bibitem{tcern-api}
+RIO GRANDE DO NORTE. Tribunal de Contas do Estado. \textit{Portal dos Dados
+Abertos TCE/RN}: API de acesso aos dados do SIAI. Disponível em:
+\url{https://apidadosabertos.tce.rn.gov.br/}. Acesso em: 23 nov.~2026.
+
+\end{thebibliography}
+
+\end{document}

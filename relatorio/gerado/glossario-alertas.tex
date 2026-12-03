@@ -1,0 +1,11 @@
+% Gerado por app/scripts/glossario-tex.ts a partir de app/src/lib/glossario.ts. Não edite à mão.
+\begin{description}
+  \item[Possível duplicidade] Dois empenhos do mesmo credor, com o mesmo valor e a mesma justificativa, no mesmo mês e com até 7 dias de diferença. Quando um vem do TCE-RN e o outro de planilha, o título é ``Lançamento repetido entre fontes''.
+  \item[Empenho atípico] Empenho muito acima do que o credor costuma receber na mesma unidade e categoria. Exige pelo menos 12 empenhos de histórico, escore z modificado acima de 6 e valor de pelo menos 5 vezes a mediana do credor.
+  \item[Escore z modificado] Distância de um valor à mediana, em desvios absolutos medianos: z = 0,6745$\cdot$(x $-$ mediana) / MAD. Ao contrário da média e do desvio-padrão, não é distorcido pelos próprios valores extremos.
+  \item[Mês acima do esperado] Mês em que uma unidade gastou numa categoria acima do limite superior previsto ($\hat{Y}$ + 2$\cdot$Se), com excesso de pelo menos 20\% do previsto. A previsão usa índices sazonais do primeiro ano e a reta de tendência dos meses seguintes.
+  \item[Impacto] Valor em reais que define a ordem da lista: o valor repetido, o excesso sobre a mediana do credor ou o excesso sobre o previsto.
+  \item[Limites de valor] Frações fixas do gasto anual com fornecedores: 0,005\% para duplicidade, 0,1\% para atípico e 0,02\% para o excesso do mês. Assim a mesma regra serve para um município pequeno e para um grande.
+  \item[Marcar como verificado] Registra que o ponto foi conferido, com uma nota. Ele continua na lista, marcado, e pode ser reaberto.
+  \item[O que fica de fora] Folha, dívida, repasses, pessoas físicas e empenhos por estimativa ou globais (energia, água, combustíveis), que são grandes por natureza (Lei 4.320/1964, art. 60).
+\end{description}
