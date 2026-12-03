@@ -1,7 +1,7 @@
-/* A aba Sobre e o relatório citam arquivos do código: todos precisam existir. */
+/* A aba Sobre e o relatório citam arquivos e funções do código: todos precisam existir. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { METODOS, ORGANIZACAO, TECNOLOGIAS } from '../src/lib/tecnologia';
 
@@ -15,6 +15,11 @@ test('cada método cita arquivos que existem e tem todas as partes preenchidas',
     assert.ok(arquivos.length, `${m.chave}: nenhum arquivo citado`);
     for (const a of arquivos) assert.ok(existsSync(path.join(raiz, a)), `${m.chave}: ${a} não existe`);
     for (const s of soltos) assert.ok(existsSync(path.join(raiz, path.dirname(arquivos[0] ?? ''), s)), `${m.chave}: ${s} não existe`);
+    // "arquivo.js (funcaoA, funcaoB)": cada função citada precisa existir no arquivo
+    for (const [, arq, nomes] of m.arquivo.matchAll(/(app\/[\w./[\]-]+\.(?:tsx|ts|js)) \(([^)]+)\)/g)) {
+      const codigo = readFileSync(path.join(raiz, arq), 'utf-8');
+      for (const f of nomes.split(',').map((x) => x.trim())) assert.match(codigo, new RegExp(`function ${f}\\b`), `${m.chave}: ${f} não está em ${arq}`);
+    }
     for (const campo of [m.nome, m.disciplina, m.onde, m.biblioteca, m.porque]) assert.ok(campo.trim(), `${m.chave}: campo vazio`);
     for (const l of [m.algoritmo, m.vantagens, m.desvantagens]) assert.ok(l.length, `${m.chave}: lista vazia`);
   }

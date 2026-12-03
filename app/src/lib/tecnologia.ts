@@ -29,7 +29,7 @@ export const TECNOLOGIAS: Tecnologia[] = [
   {
     camada: 'Interface e servidor',
     nome: 'Next.js 15 (App Router) e React 19',
-    uso: 'Páginas montadas no servidor (Server Components) que consultam o banco diretamente, formulários tratados por Server Actions e um middleware que exige login em todas as páginas.',
+    uso: 'Páginas montadas no servidor (Server Components) que consultam o banco diretamente, formulários tratados por Server Actions e um middleware que exige login em todas as páginas, menos na votação por link.',
     porque: 'Uma só aplicação faz a interface e o servidor, sem uma API separada para manter. O navegador recebe a página pronta, o que deixa as telas leves mesmo em computadores simples.',
   },
   {
@@ -384,6 +384,7 @@ export const METODOS: Metodo[] = [
       'A sessão (usuário, perfil e validade de 12 horas) é assinada com HMAC-SHA256 e vai num cookie inacessível a scripts da página.',
       'Senha e assinatura são comparadas em tempo constante.',
       'O middleware manda para o login quem não tem sessão; cada ação confere o perfil de novo no servidor.',
+      'A votação é a exceção: cada participante entra por um link com um código aleatório de 12 bytes, que vale só para o seu voto naquele estudo.',
     ],
     porque: 'São algoritmos padrão que já vêm com o Node, sem serviço externo de login. O scrypt é lento de propósito, o que encarece tentativas de adivinhar senhas.',
     vantagens: ['Sem dependência externa.', 'Senhas difíceis de recuperar mesmo com acesso ao banco.', 'Cada perfil vê e faz só o que pode.'],

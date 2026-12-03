@@ -409,6 +409,7 @@
   \item A sessão (usuário, perfil e validade de 12 horas) é assinada com HMAC-SHA256 e vai num cookie inacessível a scripts da página.
   \item Senha e assinatura são comparadas em tempo constante.
   \item O middleware manda para o login quem não tem sessão; cada ação confere o perfil de novo no servidor.
+  \item A votação é a exceção: cada participante entra por um link com um código aleatório de 12 bytes, que vale só para o seu voto naquele estudo.
 \end{enumerate}
 \paragraph{Por que assim.} São algoritmos padrão que já vêm com o Node, sem serviço externo de login. O scrypt é lento de propósito, o que encarece tentativas de adivinhar senhas.
 

@@ -8,6 +8,19 @@ import { JANELA_PADRAO } from '@/lib/janela';
 import { LOCAL, MUNICIPIO } from '@/lib/municipio';
 import { METODOS, ORGANIZACAO, PILHA, TECNOLOGIAS } from '@/lib/tecnologia';
 
+/** Mostra a_ij, w_i, (A · w)_i e λmax com subscrito, como no relatório. */
+function Formula({ s }: { s: string }) {
+  return (
+    <>
+      {s.split(/(\b[aw]_(?:ij|ji|i|j)\b|\)_i\b|λmax)/).map((p, k) => {
+        if (p === 'λmax') return <span key={k}>λ<sub>max</sub></span>;
+        const m = /^([aw)])_(\w+)$/.exec(p);
+        return m ? <span key={k}>{m[1] === ')' ? ')' : <i>{m[1]}</i>}<sub>{m[2]}</sub></span> : p;
+      })}
+    </>
+  );
+}
+
 const MODULOS: { p: ChavePagina; href: string; quem?: string }[] = [
   { p: 'painel', href: '/' },
   { p: 'despesas', href: '/despesas' },
@@ -123,7 +136,7 @@ export default async function Sobre() {
             <dl className="ficha">
               <div><dt>Código</dt><dd className="mono peq">{m.arquivo}</dd></div>
               <div><dt>Biblioteca</dt><dd>{m.biblioteca}</dd></div>
-              <div><dt>Algoritmo</dt><dd><ol className="passos">{m.algoritmo.map((a) => <li key={a}>{a}</li>)}</ol></dd></div>
+              <div><dt>Algoritmo</dt><dd><ol className="passos">{m.algoritmo.map((a) => <li key={a}><Formula s={a} /></li>)}</ol></dd></div>
               <div><dt>Por que assim</dt><dd>{m.porque}</dd></div>
               <div><dt>Vantagens</dt><dd><ul className="passos">{m.vantagens.map((v) => <li key={v}>{v}</li>)}</ul></dd></div>
               <div><dt>Desvantagens</dt><dd><ul className="passos">{m.desvantagens.map((v) => <li key={v}>{v}</li>)}</ul></dd></div>

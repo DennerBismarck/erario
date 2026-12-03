@@ -636,7 +636,8 @@ mostra no sistema (Seção~\ref{sec:sobre}).
 \subsection{Arquitetura em uma frase}
 
 O Erário é uma aplicação web única, escrita em TypeScript com Next.js, que lê um banco PostgreSQL.
-Quando alguém abre uma página, o servidor confere o login (cookie assinado), consulta o banco,
+Quando alguém abre uma página, o servidor confere o login (cookie assinado; a votação por link é a
+exceção, porque o próprio link identifica o participante), consulta o banco,
 chama os motores de análise e devolve a página pronta; o navegador só recebe HTML e os poucos
 componentes interativos (gráficos, votação, formulário de novo estudo, importador e sensibilidade).
 Os dados chegam ao banco por scripts de carga, separados da aplicação, que podem ser agendados.
@@ -701,8 +702,8 @@ material da disciplina e que as partes críticas não regridem:
   reimportação sem duplicar e desfazer;
   \item \textbf{Login:} assinatura do cookie, expiração e senha errada;
   \item \textbf{Janela dos alertas:} meses avaliados, valor padrão e textos da janela;
-  \item \textbf{Documentação técnica:} todo arquivo de código citado na Seção~\ref{sec:tecnologia}
-  e na aba Sobre existe, e cada método tem algoritmo, vantagens e desvantagens preenchidos.
+  \item \textbf{Documentação técnica:} todo arquivo e toda função citados na Seção~\ref{sec:tecnologia}
+  e na aba Sobre existem no código, e cada método tem algoritmo, vantagens e desvantagens preenchidos.
 \end{itemize}
 
 % =====================================================================
