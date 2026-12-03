@@ -235,6 +235,10 @@ estimativa. As regras foram ajustadas ao que o empenho público é:
     visto em sala \cite{gorgonio-series}: o mês é marcado quando passa do
     limite $\hat{Y} + 2S_e$ e fica ao menos 20\% acima do previsto e acima do
     limite de valor.
+  \item \textbf{Janela de avaliação.} Os modelos usam todo o histórico, desde
+    \PerInicio, mas só viram alerta os empenhos e meses recentes: o último
+    mês, 2, 3 (padrão), 4 ou 6 meses, à escolha de quem confere. Um ponto de
+    dois anos atrás já não ajuda a agir.
   \item \textbf{Limites proporcionais ao porte.} Os valores mínimos são
     frações do gasto anual com fornecedores: 0,005\% para duplicidade, 0,1\%
     para atípico e 0,02\% para o excesso do mês. Em \MunNome, com \LimBase
@@ -297,7 +301,7 @@ $CR = 0{,}056$ e 43,56\% para a primeira alternativa.
 
 O Erário é uma aplicação web (Next.js, React e TypeScript) com banco
 PostgreSQL acessado pelo Prisma. Os motores de análise e de AHP são
-bibliotecas independentes da interface, cobertas por 33 testes automáticos:
+bibliotecas independentes da interface, cobertas por 36 testes automáticos:
 os exemplos de regressão e de AHP dos slides, as regras de classificação com
 textos reais do SIAI e a importação de planilhas (total exato, reenvio sem
 duplicar, desfazer) e a projeção (recuperação de tendência e sazonalidade
@@ -344,8 +348,9 @@ maior redução, em \QuedaCat (\QuedaValor a menos, \QuedaVar)
 \end{figure}
 
 \textbf{Pontos de atenção.} Com as regras da Seção 3.3, o sistema aponta
-\NAlertas pontos: \NAlertasDup possíveis duplicidades, \NAlertasMes meses acima
-do esperado e \NAlertasAtp empenhos atípicos. São pontos para o controle
+\NAlertas pontos nos três últimos meses (\AlertasMeses): \NAlertasDup possíveis
+duplicidades, \NAlertasMes meses acima do esperado e \NAlertasAtp empenhos
+atípicos. São pontos para o controle
 interno conferir, não irregularidades confirmadas, e por isso esta proposta
 não cita os credores envolvidos.
 
@@ -390,7 +395,7 @@ AHP, com modelos explicáveis que o gestor confere passo a passo.
     funcionando; projeção do ano com erro medido; priorização do plano de
     contratações com orçamento; liquidado e pago dos maiores empenhos;
     importação de planilhas; exportação em CSV; login com perfis; atualização
-    agendável da carga; explicação de cada indicador nas telas; 33 testes
+    agendável da carga; explicação de cada indicador nas telas; 36 testes
     automáticos.
   \item \textbf{Documentação:} relatório das funcionalidades, com cada tela
     descrita em detalhe, e código aberto no GitHub.

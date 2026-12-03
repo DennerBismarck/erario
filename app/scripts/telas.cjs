@@ -35,7 +35,8 @@ const B = process.argv[4] || 'http://127.0.0.1:3107';
   // alertas: prefere um "mês acima do esperado" (não cita credor) e oculta os nomes de credores da lista
   await p.goto(B + '/alertas', { waitUntil: 'networkidle' });
   const hrefMes = await p.$$eval('a.alerta-item', (as) => (as.find((a) => a.textContent.includes('Mês acima')) || as[0])?.getAttribute('href'));
-  await tela('alertas', hrefMes || '/alertas', 'section[aria-labelledby="h-alerta"]', async () => {
+  // recorta até o gráfico do detalhe: a tabela de empenhos abaixo dele pode ser longa
+  await tela('alertas', hrefMes || '/alertas', 'section[aria-labelledby="h-alerta"] svg', async () => {
     await p.evaluate(() => {
       document.querySelectorAll('a.alerta-item .peq.muted').forEach((e) => { e.textContent = 'credor omitido na imagem'; });
       document.querySelectorAll('section[aria-labelledby="h-alerta"] > p').forEach((e) => { e.textContent = e.textContent.replace(/, credor .*$/, ', credor omitido na imagem'); });

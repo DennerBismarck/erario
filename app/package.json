@@ -7,7 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test test/ahp.test.js && tsx --test test/classificacao.test.ts test/importacao.test.ts test/previsao.test.ts test/auth.test.ts",
+    "test": "node --test test/ahp.test.js && tsx --test test/classificacao.test.ts test/importacao.test.ts test/previsao.test.ts test/auth.test.ts test/janela.test.ts",
     "dados:importar": "tsx scripts/importar-tce.ts",
     "dados:enriquecer": "tsx scripts/importar-tce.ts --enriquecer",
     "dados:estudos": "tsx scripts/semear-estudos.ts",

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { GraficoColunas, Legenda } from '@/components/Graficos';
-import { listarAlertas, type Alerta } from '@/lib/alertas';
+import { buscarAlerta, listarAlertas, type Alerta } from '@/lib/alertas';
+import { JANELA_PADRAO, JANELAS, janelaDe, rotJanela } from '@/lib/janela';
 import { exigirPerfil, sessao } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { brl, brlc, dataBR, num, rotMes, sinal } from '@/lib/formato';
@@ -25,11 +26,12 @@ async function conferir(form: FormData) {
   revalidatePath('/alertas');
 }
 
-function Detalhe({ a, podeConferir }: { a: Alerta; podeConferir: boolean }) {
+function Detalhe({ a, podeConferir, foraDaJanela }: { a: Alerta; podeConferir: boolean; foraDaJanela: boolean }) {
   const x = a.extra ?? {};
   return (
     <>
       <div className="entre"><h3 id="h-alerta">{a.titulo}</h3><span className="num">{brlc(a.impacto)}</span></div>
+      {foraDaJanela && <p className="peq muted">Ponto de {rotMes(a.mes)}, fora da janela escolhida.</p>}
       <p>{a.categoria}, {a.unidade}{a.credor ? `, credor ${a.credor}` : ''}</p>
       <p className="indicio">Ponto de atenção para conferência. {CONFERIR[a.tipo]}</p>
       {a.tipo === 'atipico' && (
@@ -68,21 +70,30 @@ function Detalhe({ a, podeConferir }: { a: Alerta; podeConferir: boolean }) {
 
 export default async function Alertas({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const [{ alertas, mesesAvaliados, limites }, s] = await Promise.all([listarAlertas(), sessao()]);
+  const janela = janelaDe(sp.m);
+  const [{ alertas, mesesAvaliados, limites, historico, inicioModeloMes }, s] = await Promise.all([listarAlertas({ janela }), sessao()]);
   const abertos = alertas.filter((a) => a.status === 'aberto').length;
-  const sel = alertas.find((a) => a.chave === sp.a) ?? alertas[0];
+  const pedido = typeof sp.a === 'string' ? sp.a : undefined;
+  const sel = alertas.find((a) => a.chave === pedido) ?? (pedido ? await buscarAlerta(pedido) : null) ?? alertas[0];
+  const foraDaJanela = !!sel && sel.mes < mesesAvaliados[0];
+  const comJanela = (q: string) => (janela === JANELA_PADRAO ? q : `m=${janela}${q ? `&${q}` : ''}`);
   return (
     <>
-      <div className="cab"><h2>Pontos de atenção</h2><p className="muted">{abertos} de {alertas.length} a conferir, do maior para o menor impacto. Meses avaliados: {mesesAvaliados.map(rotMes).join(', ')}.</p><Serve p="alertas" /></div>
+      <div className="cab"><h2>Pontos de atenção</h2><p className="muted">{abertos} de {alertas.length} a conferir {rotJanela(janela)} ({mesesAvaliados.length > 1 ? `${rotMes(mesesAvaliados[0])} a ${rotMes(mesesAvaliados.at(-1)!)}` : rotMes(mesesAvaliados[0])}), do maior para o menor impacto.</p><Serve p="alertas" /></div>
+      <div className="lin" role="group" aria-label="Janela de avaliação">
+        <span className="peq muted">Alertas dos</span>
+        {JANELAS.map((n) => <a key={n} className="bt" aria-current={n === janela ? 'true' : undefined} href={`/alertas${n === JANELA_PADRAO ? '' : `?m=${n}`}`}>{n === 1 ? 'Último mês' : `${n} meses`}</a>)}
+      </div>
+      <p className="peq muted">A janela só escolhe quais alertas aparecem: para comparar, os modelos usam todo o histórico carregado ({rotMes(historico.inicio)} a {rotMes(historico.fim)}).{inicioModeloMes ? ` O mês acima do esperado precisa de 18 meses de série, por isso só existe a partir de ${rotMes(inicioModeloMes)}.` : ''}</p>
       <div className="grade">
         <div className="alertas" role="list">{alertas.map((x) => (
-          <Link key={x.chave} href={`/alertas?a=${encodeURIComponent(x.chave)}`} className={`alerta-item ${x.status === 'verificado' ? 'verificado' : ''}`} role="listitem" aria-current={x.chave === sel?.chave ? 'true' : undefined} style={{ textDecoration: 'none', color: 'inherit', borderColor: x.chave === sel?.chave ? 'var(--accent)' : undefined }}>
+          <Link key={x.chave} href={`/alertas?${comJanela(`a=${encodeURIComponent(x.chave)}`)}`} className={`alerta-item ${x.status === 'verificado' ? 'verificado' : ''}`} role="listitem" aria-current={x.chave === sel?.chave ? 'true' : undefined} style={{ textDecoration: 'none', color: 'inherit', borderColor: x.chave === sel?.chave ? 'var(--accent)' : undefined }}>
             <span className="faixa" aria-hidden="true" />
             <span><span className="t">{x.titulo}</span><br /><span className="peq">{x.categoria}</span>{x.credor && <><br /><span className="peq muted">{x.credor}</span></>}</span>
             <span className="num">{brlc(x.impacto)}{x.status === 'verificado' && <><br /><span className="badge ok">Verificado</span></>}</span>
           </Link>
         ))}</div>
-        <section className="painel" aria-labelledby="h-alerta">{sel ? <Detalhe a={sel} podeConferir={!!s && s.perfil !== 'leitura'} /> : <p className="vazio">Nenhum ponto de atenção.</p>}</section>
+        <section className="painel" aria-labelledby="h-alerta">{sel ? <Detalhe a={sel} podeConferir={!!s && s.perfil !== 'leitura'} foraDaJanela={foraDaJanela} /> : <p className="vazio">Nenhum ponto de atenção {rotJanela(janela)}.</p>}</section>
       </div>
       <p className="fonte">Só despesas com fornecedores entram na análise: folha, dívida, repasses e pessoas físicas ficam de fora. Empenhos por estimativa ou globais (Lei 4.320/1964, art. 60) não contam como atípicos. Limites de valor, proporcionais ao gasto anual com fornecedores ({brlc(limites.base)}): duplicidade a partir de {brlc(limites.duplicidade)} por empenho, atípico a partir de {brlc(limites.atipico)} e mês acima do esperado com excesso de pelo menos {brlc(limites.mes)}. Fonte: TCE-RN, dados não auditados.</p>
       <ComoLer p="alertas" />

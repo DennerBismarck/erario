@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { GraficoLinhas } from '@/components/Graficos';
 import { listarAlertas } from '@/lib/alertas';
+import { JANELA_PADRAO, rotJanela } from '@/lib/janela';
 import { NOME_GRUPO } from '@/lib/classificacao';
 import { cubo, periodo, total } from '@/lib/consultas';
 import { prisma } from '@/lib/db';
@@ -51,7 +52,7 @@ export default async function Painel() {
         <div className="kpi"><span className="rot">Fornecedores e serviços</span><span className="v">{brlc(fA.valor)}</span><span className={`d ${fA.valor > fP.valor ? 'sobe' : 'desce'}`}>{sinal(fA.valor / fP.valor - 1)} sobre {ano - 1}</span></div>
         {maior && <Link className="kpi" href={`/tendencias?s=${encodeURIComponent(maior.chave)}`}><span className="rot">Maior aumento em 12 meses</span><span className="v">+{brlc(maior.atual - maior.anterior)}</span><span className="d muted">{maior.rotulo} ({sinal(maior.variacao, 0)})</span></Link>}
         {falta > 0 && <div className="kpi" data-dica={`Projeção = ${brl(fA.valor)} realizados + ${brl(soma(proj.prev))} previstos para ${falta} meses.\nTestes retroativos: o total do trimestre errou entre ${pct(Math.min(...erros), 0)} e ${pct(Math.max(...erros), 0)}.`}><span className="rot">Fornecedores projetados para {ano}</span><span className="v">{brlc(anoProj)}</span><span className="d muted">faixa de {brlc(fA.valor + soma(proj.inf))} a {brlc(fA.valor + soma(proj.sup))}</span></div>}
-        <Link className="kpi" href="/alertas"><span className="rot">Pontos de atenção</span><span className="v">{abertos.length}</span><span className="d muted">a conferir</span></Link>
+        <Link className="kpi" href="/alertas"><span className="rot">Pontos de atenção</span><span className="v">{abertos.length}</span><span className="d muted">a conferir {rotJanela(JANELA_PADRAO)}</span></Link>
       </div>
       <div className="grade">
         <section className="painel" aria-labelledby="h-mensal">

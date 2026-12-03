@@ -8,11 +8,13 @@ import ANALISE from '@/lib/motores/analise';
 import { periodo } from './consultas';
 import { prisma } from './db';
 import { meses } from './formato';
+import { JANELA_PADRAO, mesesDaJanela } from './janela';
 import { limitesDe, type Limites } from './limites';
 
 export type Item = { id: number; numero: string; data: string; valor: number; justificativa: string; credor: string; unidade: string; categoria: string };
 export type Alerta = {
-  chave: string; tipo: 'duplicidade' | 'atipico' | 'mes'; titulo: string; unidade: string; categoria: string; credor?: string;
+  /** mes: mês do empenho apontado ou do mês avaliado ("AAAA-MM"); a janela de avaliação filtra por ele */
+  chave: string; tipo: 'duplicidade' | 'atipico' | 'mes'; mes: string; titulo: string; unidade: string; categoria: string; credor?: string;
   impacto: number; metodo: string; itens: Item[]; status: 'aberto' | 'verificado'; nota?: string | null;
   extra?: { mediana?: number; z?: number; n?: number; dias?: number; mes?: string; real?: number; previsto?: number; limite?: number; se?: number; serie?: number[]; meses?: string[] };
 };
@@ -24,9 +26,14 @@ const ANUAL = /ESTIMATIV|GLOBAL|EXERC[ÍI]CIO( DE)? 20\d\d|DURANTE O (ANO|EXERC)
 // mantém os dígitos: "parcela 07" e "parcela 08" não são a mesma despesa
 const norm = (s: string) => s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
-let cache: { quando: number; alertas: Omit<Alerta, 'status' | 'nota'>[]; mesesAvaliados: string[]; limites: Limites } | null = null;
+type Calculo = { quando: number; alertas: Omit<Alerta, 'status' | 'nota'>[]; limites: Limites; lista: string[]; inicioModeloMes: string | null };
+let cache: Calculo | null = null;
 
-async function calcular() {
+/**
+ * Calcula os alertas de todo o histórico. Os modelos usam todos os meses carregados; quem
+ * escolhe o que aparece é a janela de avaliação, em listarAlertas.
+ */
+async function calcular(): Promise<Calculo> {
   if (cache && Date.now() - cache.quando < 10 * 60 * 1000) return cache;
   const linhas = await prisma.empenho.findMany({
     where: { grupo: 'fornecedores' },
@@ -58,7 +65,7 @@ async function calcular() {
       // mesmo mês: parcelas mensais de um contrato (31/07 e 01/08) não são duplicidade
       if (dias > 7 || l[i].valor < lim.duplicidade || l[i].numero === l[i - 1].numero || l[i].data.slice(0, 7) !== l[i - 1].data.slice(0, 7)) continue;
       const entreFontes = l[i].fonte !== l[i - 1].fonte;
-      alertas.push({ chave: `dup:${l[i - 1].j}:${l[i - 1].numero}:${l[i - 1].data}|${l[i].j}:${l[i].numero}:${l[i].data}`, tipo: 'duplicidade', titulo: entreFontes ? 'Lançamento repetido entre fontes' : 'Possível duplicidade', unidade: l[i].unidade, categoria: l[i].categoria, credor: l[i].credor, impacto: l[i].valor, metodo: entreFontes ? 'O mesmo empenho parece ter vindo do TCE-RN e de uma planilha importada: confira antes de manter os dois' : 'Regra de auditoria: mesmo credor, valor e justificativa, no mesmo mês, em até 7 dias', itens: [item(l[i - 1]), item(l[i])], extra: { dias } });
+      alertas.push({ chave: `dup:${l[i - 1].j}:${l[i - 1].numero}:${l[i - 1].data}|${l[i].j}:${l[i].numero}:${l[i].data}`, tipo: 'duplicidade', mes: l[i].data.slice(0, 7), titulo: entreFontes ? 'Lançamento repetido entre fontes' : 'Possível duplicidade', unidade: l[i].unidade, categoria: l[i].categoria, credor: l[i].credor, impacto: l[i].valor, metodo: entreFontes ? 'O mesmo empenho parece ter vindo do TCE-RN e de uma planilha importada: confira antes de manter os dois' : 'Regra de auditoria: mesmo credor, valor e justificativa, no mesmo mês, em até 7 dias', itens: [item(l[i - 1]), item(l[i])], extra: { dias } });
     }
   }
 
@@ -75,42 +82,73 @@ async function calcular() {
     for (const r of ANALISE.valoresAtipicos(l.map((x) => x.valor), 6) as { i: number; z: number; mediana: number }[]) {
       const x = l[r.i];
       if (x.valor < lim.atipico || x.valor < 5 * r.mediana) continue;
-      alertas.push({ chave: `atp:${x.j}:${x.numero}:${x.data}`, tipo: 'atipico', titulo: 'Empenho atípico para o credor', unidade: x.unidade, categoria: x.categoria, credor: x.credor, impacto: x.valor - r.mediana, metodo: 'Mineração de dados: escore z modificado sobre o histórico do credor na mesma unidade e categoria', itens: [item(x)], extra: { mediana: r.mediana, z: r.z, n: l.length } });
+      alertas.push({ chave: `atp:${x.j}:${x.numero}:${x.data}`, tipo: 'atipico', mes: x.data.slice(0, 7), titulo: 'Empenho atípico para o credor', unidade: x.unidade, categoria: x.categoria, credor: x.credor, impacto: x.valor - r.mediana, metodo: 'Mineração de dados: escore z modificado sobre o histórico do credor na mesma unidade e categoria', itens: [item(x)], extra: { mediana: r.mediana, z: r.z, n: l.length } });
     }
   }
 
-  // 3. Mês acima do esperado por unidade × categoria (séries temporais + regressão)
-  const avaliados = lista.slice(-3);
+  // 3. Mês acima do esperado por unidade × categoria (séries temporais + regressão).
+  // Cada mês é previsto só com os meses anteriores a ele; foraDoPadrao devolve null enquanto
+  // não há 12 meses para os índices sazonais e 6 para a reta (o 19º mês da série em diante).
   const porCelula = new Map<string, typeof it>();
   for (const x of it) { const k = `${x.unidadeId}|${x.categoria}`; (porCelula.get(k) ?? porCelula.set(k, []).get(k)!).push(x); }
   for (const l of porCelula.values()) {
     if (l[0].categoria === 'Outros') continue;
     const serie: number[] = ANALISE.serieMensal(l, lista);
-    for (const m of avaliados) {
+    for (const m of lista) {
       const im = lista.indexOf(m);
       const r = ANALISE.foraDoPadrao(serie, im);
       if (!r || !r.acima || r.excesso < lim.mes || r.excesso < 0.2 * r.previsto) continue;
       const doMes = l.filter((x) => x.data.startsWith(m)).sort((a, b) => b.valor - a.valor).slice(0, 8);
-      alertas.push({ chave: `mes:${l[0].unidadeId}:${l[0].categoria}:${m}`, tipo: 'mes', titulo: 'Mês acima do esperado', unidade: l[0].unidade, categoria: l[0].categoria, impacto: r.excesso, metodo: 'Séries temporais: tendência com fatores sazonais e limite Ŷ + 2·Se', itens: doMes.map(item), extra: { mes: m, real: r.real, previsto: r.previsto, limite: r.limiteSuperior, se: r.reg.se * r.fator, serie, meses: lista } });
+      alertas.push({ chave: `mes:${l[0].unidadeId}:${l[0].categoria}:${m}`, tipo: 'mes', mes: m, titulo: 'Mês acima do esperado', unidade: l[0].unidade, categoria: l[0].categoria, impacto: r.excesso, metodo: 'Séries temporais: tendência com fatores sazonais e limite Ŷ + 2·Se', itens: doMes.map(item), extra: { mes: m, real: r.real, previsto: r.previsto, limite: r.limiteSuperior, se: r.reg.se * r.fator, serie, meses: lista } });
     }
   }
   alertas.sort((a, b) => b.impacto - a.impacto);
-  cache = { quando: Date.now(), alertas, mesesAvaliados: avaliados, limites: lim };
+  cache = { quando: Date.now(), alertas, limites: lim, lista, inicioModeloMes: lista[18] ?? null };
   return cache;
 }
 
 /** Invalida o cálculo (após importar ou desfazer uma planilha). */
 export function limparCacheAlertas() { cache = null; }
 
-export async function listarAlertas(): Promise<{ alertas: Alerta[]; mesesAvaliados: string[]; limites: Limites }> {
+export type OpcoesLista = {
+  /** meses da janela (1 a 6, padrão 3) */
+  janela?: number;
+  /** último mês da janela; padrão: último mês com dados de todos os órgãos */
+  ate?: string;
+  /** todo o histórico, sem janela (para conferências internas) */
+  todos?: boolean;
+};
+
+/**
+ * Alertas cujo mês cai na janela de avaliação. Datas antigas não viram alerta, mas continuam
+ * no histórico que os modelos usam para comparar.
+ */
+export async function listarAlertas(op: OpcoesLista = {}): Promise<{ alertas: Alerta[]; mesesAvaliados: string[]; limites: Limites; historico: { inicio: string; fim: string }; inicioModeloMes: string | null }> {
   const c = await calcular();
+  const inicio = c.lista[0], fim = c.lista.at(-1)!;
+  const ate = op.ate && c.lista.includes(op.ate) ? op.ate : fim;
+  const mesesAvaliados = op.todos ? c.lista : mesesDaJanela(inicio, ate, op.janela ?? JANELA_PADRAO);
+  // sem `ate`, a janela fica aberta no fim: empenhos depois do último mês completo (um órgão
+  // adiantado ou uma planilha importada) são recentes e também entram
+  const de = mesesAvaliados[0];
+  const naJanela = (m: string) => op.todos || (m >= de && (!op.ate || m <= ate));
   const conf = await prisma.alertaConferencia.findMany();
   const mapa = new Map(conf.map((x) => [x.chave, x]));
   return {
-    mesesAvaliados: c.mesesAvaliados,
+    mesesAvaliados,
     limites: c.limites,
-    alertas: c.alertas.map((a) => ({ ...a, status: (mapa.get(a.chave)?.status as Alerta['status']) ?? 'aberto', nota: mapa.get(a.chave)?.nota })),
+    historico: { inicio, fim },
+    inicioModeloMes: c.inicioModeloMes,
+    alertas: c.alertas.filter((a) => naJanela(a.mes)).map((a) => ({ ...a, status: (mapa.get(a.chave)?.status as Alerta['status']) ?? 'aberto', nota: mapa.get(a.chave)?.nota })),
   };
+}
+
+/** Um alerta pela chave, mesmo fora da janela (link antigo ou relatório de outro mês). */
+export async function buscarAlerta(chave: string): Promise<Alerta | null> {
+  const a = (await calcular()).alertas.find((x) => x.chave === chave);
+  if (!a) return null;
+  const conf = await prisma.alertaConferencia.findUnique({ where: { chave } });
+  return { ...a, status: (conf?.status as Alerta['status']) ?? 'aberto', nota: conf?.nota };
 }
 
 export async function contarAlertasAbertos() {

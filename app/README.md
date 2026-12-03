@@ -31,7 +31,8 @@ O `.env` (copie de `.env.example`) precisa de `DATABASE_URL` e de `ERARIO_SEGRED
 - **Alertas** só sobre fornecedores (sem folha, dívida e repasses); empenhos por estimativa ou globais
   (Lei 4.320/1964, art. 60) não contam como atípicos; fracionamento não é apontado, porque o TCE-RN
   não informa o fundamento legal de cada dispensa. Os limites de valor são frações do gasto anual com
-  fornecedores (`src/lib/limites.ts`).
+  fornecedores (`src/lib/limites.ts`). Só viram alerta os empenhos e meses da janela escolhida (último mês, 2, 3, 4
+  ou 6 meses; padrão 3, em `src/lib/janela.ts`); os modelos usam todo o histórico carregado.
 - O fim do período é o último mês em que **todos** os órgãos têm dados, para mês incompleto não parecer queda.
 - O balanço (Anexo 01) e o detalhamento por empenho (Anexo 14) não fecham; o painel mostra a diferença.
 - A API do TCE-RN às vezes responde "Ocorreu um error" com status 200; a carga trata isso como falha e não guarda a resposta no cache.

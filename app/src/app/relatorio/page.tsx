@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Imprimir } from '@/components/Imprimir';
 import { listarAlertas } from '@/lib/alertas';
+import { JANELA_PADRAO, rotJanela } from '@/lib/janela';
 import { cubo, periodo, serieMensal, total } from '@/lib/consultas';
 import { prisma } from '@/lib/db';
 import { brlc, meses, pct, rotMes, rotMesLongo, sinal } from '@/lib/formato';
@@ -18,7 +19,7 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
   const mesAnt = `${ano - 1}-${mes.slice(5)}`;
   const [noMes, noMesAnt, acum, acumAnt, forn, cats, tend, { alertas }, disp] = await Promise.all([
     total({ de: mes, ate: mes }), total({ de: mesAnt, ate: mesAnt }), total({ de: `${ano}-01`, ate: mes }), total({ de: `${ano - 1}-01`, ate: `${ano - 1}-${mes.slice(5)}` }),
-    total({ de: `${ano}-01`, ate: mes, g: 'fornecedores' }), cubo({ de: mes, ate: mes, g: 'fornecedores' }, 'categoria'), series('categoria'), listarAlertas(),
+    total({ de: `${ano}-01`, ate: mes, g: 'fornecedores' }), cubo({ de: mes, ate: mes, g: 'fornecedores' }, 'categoria'), series('categoria'), listarAlertas({ ate: mes }),
     prisma.dispensa.aggregate({ where: { data: { gte: new Date(`${mes}-01T00:00:00Z`), lt: new Date(Date.UTC(ano, mm, 1)) } }, _count: true, _sum: { valor: true } }),
   ]);
   const listaF = meses(per.inicio, mes);
@@ -50,7 +51,7 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
             <tbody>{aumentos.map((s) => <tr key={s.chave}><td>{s.rotulo}</td><td className="n">+{brlc(s.atual - s.anterior)}</td><td className="n">{sinal(s.variacao, 0)}</td></tr>)}</tbody></table></div>
         </section>
       </div>
-      <section className="painel"><h3>Pontos de atenção em aberto</h3>
+      <section className="painel"><h3>Pontos de atenção em aberto {rotJanela(JANELA_PADRAO)} até {rotMes(mes)}</h3>
         {abertos.length === 0 ? <p className="vazio">Nenhum ponto em aberto.</p> : (
           <div className="rolagem"><table><thead><tr><th>Ponto</th><th>Categoria</th><th>Credor</th><th className="n">Impacto</th></tr></thead>
             <tbody>{abertos.map((a) => <tr key={a.chave}><td><Link href={`/alertas?a=${encodeURIComponent(a.chave)}`}>{a.titulo}</Link></td><td>{a.categoria}</td><td className="peq">{a.credor ?? ''}</td><td className="n">{brlc(a.impacto)}</td></tr>)}</tbody></table></div>

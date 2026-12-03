@@ -297,7 +297,10 @@ página Despesas mostra.
 \paragraph{Como usar.} A lista à esquerda está em ordem de impacto. Ao clicar num ponto, o painel da
 direita mostra os empenhos envolvidos, o que conferir, o método usado e, no caso de mês acima do
 esperado, o gráfico com o previsto e o limite superior. Gestor e controle interno podem marcar o
-ponto como verificado, com uma nota; o perfil de leitura só consulta.
+ponto como verificado, com uma nota; o perfil de leitura só consulta. Os botões acima da lista
+escolhem a janela de avaliação: o último mês, 2, 3 (padrão), 4 ou 6 meses. Um link para um ponto
+mais antigo, vindo de um relatório de outro mês, ainda abre o detalhe, com o aviso de que ele está
+fora da janela.
 
 \metodo{alertas} São três regras, aplicadas só a despesas com fornecedores pessoas jurídicas:
 \begin{enumerate}[itemsep=2pt]
@@ -310,10 +313,17 @@ ponto como verificado, com uma nota; o perfil de leitura só consulta.
   e aponta-se o empenho com $z > 6$ e valor de pelo menos 5 vezes a mediana $\tilde{x}$. O limiar
   usual é 3,5; o Erário usa 6 porque um mesmo credor costuma ter contratos de tamanhos diferentes.
   \item \textbf{Mês acima do esperado} (séries temporais): para cada unidade e categoria, os índices
-  sazonais saem do primeiro ano da série e a reta de tendência, dos meses seguintes dessazonalizados.
-  Um dos três últimos meses vira alerta se o valor real passa do limite superior
-  $(\hat{Y} + 2 S_e)\cdot I_m$ e o excesso é de pelo menos 20\% do previsto.
+  sazonais saem do primeiro ano da série e a reta de tendência, dos meses seguintes dessazonalizados
+  até o mês anterior ao avaliado. O mês vira alerta se o valor real passa do limite superior
+  $(\hat{Y} + 2 S_e)\cdot I_m$ e o excesso é de pelo menos 20\% do previsto. Como são precisos
+  12 meses para os índices e 6 para a reta, a regra só existe a partir de \AlertasModeloInicio.
 \end{enumerate}
+As três regras usam todo o histórico carregado, desde \PerInicio: o valor típico do credor, os
+índices sazonais e a reta são calculados com todos os meses. A \textbf{janela de avaliação} só
+decide quais alertas aparecem, pela data do empenho apontado (duplicidade e atípico) ou pelo mês
+avaliado (mês acima do esperado). Um ponto de dois anos atrás já não ajuda o controle interno a agir
+e só deixaria a lista mais longa.
+
 Os limites mínimos de valor são proporcionais ao porte do município: frações do gasto com
 fornecedores nos últimos 12 meses. As frações foram calibradas em Caicó, onde a primeira versão
 do sistema foi testada.
@@ -322,9 +332,9 @@ do sistema foi testada.
 
 \paragraph{Com os dados de \MunNome.} A base dos limites é \LimBase de gasto anual com fornecedores,
 o que dá duplicidade a partir de \LimDup, atípico a partir de \LimAtp e excesso mensal de pelo menos
-\LimMes. Com essas regras o sistema aponta \NAlertas pontos de atenção: \NAlertasDup de possível
-duplicidade, \NAlertasAtp de empenho atípico e \NAlertasMes de mês acima do esperado (meses
-avaliados: \AlertasMeses). Este relatório não cita empresas ligadas aos alertas, porque um alerta
+\LimMes. Na janela padrão, de três meses (\AlertasMeses), o sistema aponta \NAlertas pontos de
+atenção: \NAlertasDup de possível duplicidade, \NAlertasAtp de empenho atípico e \NAlertasMes de
+mês acima do esperado. Sem a janela, sobre todo o histórico, seriam \NAlertasTodos. Este relatório não cita empresas ligadas aos alertas, porque um alerta
 é um ponto a conferir, e não uma conclusão sobre quem quer que seja.
 
 \paragraph{Limites.} Folha, dívida, repasses, pessoas físicas e empenhos por estimativa ou globais

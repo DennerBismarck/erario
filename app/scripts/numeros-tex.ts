@@ -95,7 +95,9 @@ async function main() {
   if (queda) { def('QuedaCat', tex(queda.rotulo)); def('QuedaValor', mi(queda.anterior - queda.atual)); def('QuedaVar', sn(queda.variacao, 0)); }
 
   // alertas
-  const { alertas, mesesAvaliados, limites } = await listarAlertas();
+  const { alertas, mesesAvaliados, limites, inicioModeloMes } = await listarAlertas();
+  def('NAlertasTodos', (await listarAlertas({ todos: true })).alertas.length);
+  def('AlertasModeloInicio', inicioModeloMes ? rotMesLongo(inicioModeloMes) : tex('o 19º mês da série'));
   def('NAlertas', alertas.length);
   def('NAlertasDup', alertas.filter((a) => a.tipo === 'duplicidade').length);
   def('NAlertasAtp', alertas.filter((a) => a.tipo === 'atipico').length);
