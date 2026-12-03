@@ -43,6 +43,8 @@ e são os mesmos do relatório.
 | Contratação | Qual solução contratar? O que cabe no orçamento? | AHP com votação em grupo, consistência, sensibilidade e justificativa para o ETP |
 | Importar | Como incluir o que o portal ainda não mostra? | ETL de planilhas XLSX/CSV com prévia, tudo ou nada e desfazer |
 | Classificação | Dá para confiar nas categorias automáticas? | Amostra fixa e intervalo de confiança de Wilson |
+| Sobre | O que é o Erário e como usar? | Apresentação, o que cada aba responde, passo a passo e origem dos dados |
+| Contato | Como falar com a equipe? | Dados da equipe de desenvolvimento e canal para dúvidas e erros |
 
 O acesso é por login com três perfis: **gestor** (tudo), **controle interno** (também confere alertas e classificação)
 e **leitura** (só consulta). A votação dos estudos de contratação funciona por link individual, sem login.

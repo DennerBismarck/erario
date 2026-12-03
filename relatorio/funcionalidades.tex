@@ -133,6 +133,7 @@ Relatório & O que levar para a reunião do mês? & Consolidação dos indicador
 Contratação & Qual solução contratar? O que cabe no orçamento? & AHP com grupo e sensibilidade & todos (criar: gestor) \\
 Importar & Como incluir o que o portal ainda não mostra? & ETL & gestor \\
 Classificação & Dá para confiar nas categorias? & Amostragem e intervalo de confiança & gestor e controle \\
+Sobre e Contato & O que é, como usar e com quem falar? & Apresentação e instruções (seção~\ref{sec:sobre}) & todos \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -191,6 +192,25 @@ Leitura & só consultar \\
 O menu mostra só o que o perfil pode usar, e cada ação é conferida de novo no servidor. A única
 página aberta sem login é a de votação, acessada por um link individual que funciona como senha
 (seção~\ref{sec:votacao}).
+
+% =====================================================================
+\section{Sobre e Contato}\label{sec:sobre}
+
+Duas abas, visíveis para todos os perfis, servem a quem chega ao sistema pela primeira vez. A tela
+de entrada avisa que elas existem, e o rodapé de todas as páginas tem um link para cada uma.
+
+\paragraph{Sobre.} \input{gerado/serve-sobre.tex} A página explica o problema (os gastos estão
+publicados, mas espalhados em anexos que uma equipe pequena não tem tempo de cruzar), quem usa
+(gestor, controle interno e equipe de planejamento e contratação) e as três decisões apoiadas. Mostra
+também quantos empenhos, órgãos e credores foram carregados, e em que período. Em seguida vem uma
+tabela com cada aba, para que serve e o método da disciplina, com os mesmos textos do topo de cada
+tela, e um passo a passo de uso, do login à importação de planilhas. A página termina com a origem
+dos dados e os cuidados ao lê-los.
+
+\paragraph{Contato.} \input{gerado/serve-contato.tex} Traz o nome e o contato de cada integrante da
+equipe, a disciplina, o professor e a instituição, o endereço do código-fonte e a orientação para
+relatar um erro, por e-mail ou por uma \emph{issue} no GitHub. Os dados da equipe ficam num só
+arquivo (\texttt{app/src/lib/equipe.ts}), usado também pelo rodapé.
 
 % =====================================================================
 \section{Painel}\label{sec:painel}

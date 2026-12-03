@@ -13,6 +13,8 @@ const ITENS = [
   { href: '/relatorio', nome: 'Relatório' },
   { href: '/importar', nome: 'Importar', perfis: ['gestor'] },
   { href: '/classificacao', nome: 'Classificação', perfis: ['gestor', 'controle'] },
+  { href: '/sobre', nome: 'Sobre' },
+  { href: '/contato', nome: 'Contato' },
 ];
 
 export function Menu({ alertas, perfil }: { alertas: number; perfil: string }) {

@@ -1,0 +1,100 @@
+import Link from 'next/link';
+import { Serve } from '@/components/ComoLer';
+import { periodo } from '@/lib/consultas';
+import { prisma } from '@/lib/db';
+import { rotMes } from '@/lib/formato';
+import { GLOSSARIO, type ChavePagina } from '@/lib/glossario';
+import { JANELA_PADRAO } from '@/lib/janela';
+import { LOCAL, MUNICIPIO } from '@/lib/municipio';
+
+const MODULOS: { p: ChavePagina; href: string; quem?: string }[] = [
+  { p: 'painel', href: '/' },
+  { p: 'despesas', href: '/despesas' },
+  { p: 'tendencias', href: '/tendencias' },
+  { p: 'alertas', href: '/alertas' },
+  { p: 'dispensas', href: '/dispensas' },
+  { p: 'contratacao', href: '/contratacao' },
+  { p: 'comparativo', href: '/comparativo' },
+  { p: 'relatorio', href: '/relatorio' },
+  { p: 'importar', href: '/importar', quem: 'gestor' },
+  { p: 'classificacao', href: '/classificacao', quem: 'gestor e controle interno' },
+];
+
+export default async function Sobre() {
+  const [per, nEmp, nCred, nJur] = await Promise.all([
+    periodo(),
+    prisma.empenho.count({ where: { fonte: 'tce' } }),
+    prisma.credor.count(),
+    prisma.jurisdicionado.count(),
+  ]);
+  return (
+    <>
+      <div className="cab"><h2>Sobre o Erário</h2><p className="muted">Apresentação da ferramenta e instruções de uso</p><Serve p="sobre" /></div>
+
+      <section className="painel" aria-labelledby="h-problema">
+        <h3 id="h-problema">Para quem e para quê</h3>
+        <p>
+          A Prefeitura de {LOCAL} informa todos os seus gastos ao Tribunal de Contas do Estado (TCE-RN), que os publica como dados abertos.
+          Os dados estão lá, mas espalhados em anexos e planilhas que uma equipe pequena não tem tempo de cruzar. O Erário organiza esses
+          dados para quem decide sobre o gasto do município: o <b>gestor</b> (prefeito, secretários, finanças), o <b>controle interno</b> e
+          a <b>equipe de planejamento e contratação</b>.
+        </p>
+        <p>Ele apoia três decisões:</p>
+        <ul className="passos">
+          <li><b>Onde o gasto está crescendo</b> e quanto deve fechar o ano (Painel, Despesas, Tendências, Comparativo).</li>
+          <li><b>O que o controle interno deve conferir primeiro</b> (Alertas e Dispensas).</li>
+          <li><b>Qual solução contratar e quais demandas cabem no orçamento</b> (Contratação, com o método AHP).</li>
+        </ul>
+        <div className="kpis">
+          <div className="kpi"><span className="rot">Empenhos do TCE-RN</span><span className="v">{nEmp.toLocaleString('pt-BR')}</span><span className="d muted">de {rotMes(per.inicio)} a {rotMes(per.fim)}</span></div>
+          <div className="kpi"><span className="rot">Órgãos</span><span className="v">{nJur}</span><span className="d muted">{MUNICIPIO.orgaos}</span></div>
+          <div className="kpi"><span className="rot">Credores</span><span className="v">{nCred.toLocaleString('pt-BR')}</span><span className="d muted">empresas e pessoas que receberam empenhos</span></div>
+        </div>
+      </section>
+
+      <section className="painel" aria-labelledby="h-modulos">
+        <h3 id="h-modulos">O que cada aba responde</h3>
+        <div className="rolagem"><table>
+          <thead><tr><th>Aba</th><th>Para que serve</th><th>Método da disciplina</th></tr></thead>
+          <tbody>{MODULOS.map(({ p, href, quem }) => {
+            const g = GLOSSARIO[p];
+            return (
+              <tr key={p}>
+                <td><Link href={href}>{g.titulo}</Link>{quem && <><br /><span className="peq muted">só {quem}</span></>}</td>
+                <td className="peq">{g.serve}</td>
+                <td className="peq muted">{'metodo' in g ? g.metodo : ''}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table></div>
+      </section>
+
+      <section className="painel" aria-labelledby="h-uso">
+        <h3 id="h-uso">Como usar</h3>
+        <ol className="passos">
+          <li><b>Entre com seu usuário.</b> O perfil define o que aparece no menu: o gestor faz tudo; o controle interno também confere alertas e a classificação; o perfil de leitura só consulta.</li>
+          <li><b>Comece pelo Painel.</b> Ele mostra o gasto do ano contra o ano anterior, a projeção até dezembro e os pontos de atenção. Clique num indicador para ir à aba que o detalha.</li>
+          <li><b>Em Despesas, filtre e detalhe.</b> Escolha órgão, unidade, categoria, credor e período nos filtros. Clique numa barra para descer um nível (categoria, depois credor, depois mês) e use a lista de empenhos para ver cada lançamento. O botão de exportar baixa o recorte em CSV.</li>
+          <li><b>Em Tendências, veja o que cresce de verdade.</b> Escolha agrupar por categoria, unidade ou credor e clique numa série: a reta sobre a soma de 12 meses mostra a tendência sem o efeito das estações do ano.</li>
+          <li><b>Em Alertas, confira do maior para o menor impacto.</b> Escolha a janela (o último mês, 2, 3, 4 ou 6 meses; o padrão é {JANELA_PADRAO}), abra cada ponto, veja os empenhos envolvidos e marque como verificado com uma nota. Um alerta é um ponto a conferir, nunca uma conclusão.</li>
+          <li><b>Em Contratação, decida em grupo.</b> Crie um estudo com objetivo, critérios e alternativas (ou demandas e orçamento), envie a cada participante o link de votação dele e acompanhe o resultado, a análise de sensibilidade, o cálculo passo a passo e o texto de justificativa pronto para o estudo técnico preliminar.</li>
+          <li><b>No Relatório, leve os números para a reunião.</b> Escolha o mês e imprima ou salve em PDF.</li>
+          <li><b>Em Importar (gestor), complete o que falta.</b> Baixe o modelo, preencha com despesas que ainda não estão no portal e envie: a prévia aponta os erros linha a linha e nada é gravado até tudo estar certo.</li>
+          <li><b>Na dúvida, role até o fim da página.</b> Toda aba termina com o bloco “Como ler esta página”, que explica o método e cada indicador.</li>
+        </ol>
+      </section>
+
+      <section className="painel" aria-labelledby="h-dados">
+        <h3 id="h-dados">De onde vêm os dados</h3>
+        <dl className="ficha">
+          <div><dt>Gastos</dt><dd>API de Dados Abertos do TCE-RN (sistema SIAI): empenhos detalhados (Anexo 14), balanço orçamentário (Anexo 01), dispensas de licitação (Anexo 38) e liquidado e pago dos maiores empenhos.</dd></div>
+          <div><dt>População</dt><dd>IBGE, para o gasto por habitante no Comparativo, com os municípios da {MUNICIPIO.regiao}.</dd></div>
+          <div><dt>Período</dt><dd>De {rotMes(per.inicio)} a {rotMes(per.fim)}, o último mês em que todos os órgãos já enviaram dados. A carga pode ser repetida para trazer os meses novos.</dd></div>
+          <div><dt>Cuidados</dt><dd>Os dados não são auditados e o Erário não é um sistema oficial da Prefeitura. Pessoas físicas não aparecem em alertas e o CPF fica guardado só mascarado.</dd></div>
+        </dl>
+      </section>
+
+      <p className="fonte">Dúvidas ou sugestões: veja a aba <Link href="/contato">Contato</Link>. O relatório completo das funcionalidades está no repositório do projeto.</p>
+    </>
+  );
+}

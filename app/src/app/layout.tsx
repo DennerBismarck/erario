@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, IBM_Plex_Mono, Inter } from 'next/font/google';
 import { Dicas } from '@/components/Graficos';
+import Link from 'next/link';
 import { Menu } from '@/components/Menu';
+import { DISCIPLINA, EQUIPE } from '@/lib/equipe';
 import { contarAlertasAbertos } from '@/lib/alertas';
 import { NOME_PERFIL, sessao } from '@/lib/auth';
 import { sair } from './login/acoes';
@@ -40,7 +42,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="wrap">{children}</main>
         <Dicas />
         <footer className="wrap">
-          Protótipo acadêmico da disciplina DCT2403 Sistemas de Apoio à Decisão (UFRN/CERES), de Denner Bismarck de Lucena França e Stênio Éric Barrêto da Costa. Fonte: API de Dados Abertos do TCE-RN (SIAI). Não é um sistema oficial da Prefeitura de {MUNICIPIO.nome}. Alertas são pontos de atenção para conferência, não conclusões.
+          Protótipo acadêmico da disciplina {DISCIPLINA.codigo} {DISCIPLINA.nome} (UFRN/CERES), de {EQUIPE.map((p) => p.nome).join(' e ')}. Fonte: API de Dados Abertos do TCE-RN (SIAI). Não é um sistema oficial da Prefeitura de {MUNICIPIO.nome}. Alertas são pontos de atenção para conferência, não conclusões.
+          {s && <> <Link href="/sobre">Sobre e instruções de uso</Link> · <Link href="/contato">Contato da equipe</Link></>}
         </footer>
       </body>
     </html>

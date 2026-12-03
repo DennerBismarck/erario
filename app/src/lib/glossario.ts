@@ -212,6 +212,16 @@ export const GLOSSARIO = {
       { termo: 'Erros mais comuns', significado: 'Trocas mais frequentes (categoria do sistema → categoria correta), que indicam qual regra ajustar.' },
     ],
   },
+  sobre: {
+    titulo: 'Sobre',
+    serve: 'Apresenta o Erário: o problema que ele resolve, para quem, o que cada aba responde, como usar passo a passo e de onde vêm os dados.',
+    termos: [],
+  },
+  contato: {
+    titulo: 'Contato',
+    serve: 'Reúne os dados da equipe de desenvolvimento e o canal para dúvidas, erros e sugestões.',
+    termos: [],
+  },
 } satisfies Record<string, Pagina>;
 
 export type ChavePagina = keyof typeof GLOSSARIO;
