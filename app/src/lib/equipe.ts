@@ -2,7 +2,7 @@
 
 export const EQUIPE = [
   { nome: 'Denner Bismarck de Lucena França', email: 'dennerbismarck@gmail.com', github: 'DennerBismarck' },
-  { nome: 'Stênio Éric Barrêto da Costa' },
+  { nome: 'Stênio Éric Barrêto da Costa', email: 'stenioeric1@gmail.com' },
 ] as { nome: string; email?: string; github?: string }[];
 
 export const DISCIPLINA = {
