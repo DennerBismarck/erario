@@ -1,0 +1,15 @@
+% Gerado por app/scripts/tecnologia-tex.ts a partir de app/src/lib/tecnologia.ts. Não edite à mão.
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Poucas dependências: em produção, só Next.js, React, Prisma e SheetJS (mais o tsx, que roda os scripts). Menos coisas para atualizar e menos risco de falha de terceiros.
+  \item Os métodos da disciplina foram implementados no próprio projeto, com testes que reproduzem os exemplos dos slides; o cálculo pode ser conferido à mão em cada tela.
+  \item Uma só linguagem do banco à tela, e os mesmos motores rodam no servidor e no navegador.
+  \item Roda em qualquer computador com Node.js e Docker, e pode ser hospedado em serviços gratuitos para Next.js e PostgreSQL.
+\end{itemize}
+\paragraph{Desvantagens e limites.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Métodos próprios exigem testes próprios: uma biblioteca estatística consagrada já viria testada por muita gente.
+  \item O Next.js muda com frequência, e atualizar a versão pode exigir ajustes.
+  \item Precisa de um servidor com Node.js e de um banco PostgreSQL; não é um site estático.
+  \item O cálculo dos alertas fica guardado na memória do servidor por 10 minutos; com vários servidores, cada um teria a sua cópia.
+\end{itemize}

@@ -301,11 +301,13 @@ $CR = 0{,}056$ e 43,56\% para a primeira alternativa.
 
 O Erário é uma aplicação web (Next.js, React e TypeScript) com banco
 PostgreSQL acessado pelo Prisma. Os motores de análise e de AHP são
-bibliotecas independentes da interface, cobertas por 36 testes automáticos:
+bibliotecas independentes da interface, cobertas por 38 testes automáticos:
 os exemplos de regressão e de AHP dos slides, as regras de classificação com
 textos reais do SIAI e a importação de planilhas (total exato, reenvio sem
-duplicar, desfazer) e a projeção (recuperação de tendência e sazonalidade
-conhecidas). Uma carga baixa cada órgão e ano da API uma única vez,
+duplicar, desfazer), a projeção (recuperação de tendência e sazonalidade
+conhecidas) e a documentação técnica (os arquivos citados existem). Os métodos
+foram implementados no próprio projeto, sem bibliotecas de estatística, de AHP
+ou de gráficos, para que cada cálculo possa ser conferido à mão. Uma carga baixa cada órgão e ano da API uma única vez,
 guarda o arquivo bruto em cache e grava no banco; o aplicativo nunca depende
 da API para funcionar. Cada página diz, abaixo do título, para que serve, e
 termina com um bloco ``Como ler esta página'' que explica o método e cada
@@ -396,10 +398,11 @@ AHP, com modelos explicáveis que o gestor confere passo a passo.
     contratações com orçamento; liquidado e pago dos maiores empenhos;
     importação de planilhas; exportação em CSV; login com perfis; atualização
     agendável da carga; explicação de cada indicador nas telas; abas de apresentação
-    com instruções de uso e de contato da equipe; 36 testes
+    com instruções de uso, tecnologias e algoritmos, e de contato da equipe; 38 testes
     automáticos.
   \item \textbf{Documentação:} relatório das funcionalidades, com cada tela
-    descrita em detalhe, e código aberto no GitHub.
+    descrita em detalhe e uma seção de tecnologias e implementação (biblioteca,
+    algoritmo, motivo, vantagens e desvantagens de cada método), e código aberto no GitHub.
   \item \textbf{Próximos passos:} conferir a amostra de classificação e
     publicar a taxa de acerto; estender o liquidado e pago a todos os
     empenhos; avisar por e-mail quando surgir um novo ponto de atenção.

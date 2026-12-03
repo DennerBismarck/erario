@@ -7,7 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test test/ahp.test.js && tsx --test test/classificacao.test.ts test/importacao.test.ts test/previsao.test.ts test/auth.test.ts test/janela.test.ts",
+    "test": "node --test test/ahp.test.js && tsx --test test/classificacao.test.ts test/importacao.test.ts test/previsao.test.ts test/auth.test.ts test/janela.test.ts test/tecnologia.test.ts",
     "dados:importar": "tsx scripts/importar-tce.ts",
     "dados:enriquecer": "tsx scripts/importar-tce.ts --enriquecer",
     "dados:estudos": "tsx scripts/semear-estudos.ts",
@@ -15,7 +15,7 @@
     "dados:atualizar": "tsx scripts/importar-tce.ts --atualizar",
     "dados:pagamentos": "tsx scripts/pagamentos.ts",
     "dados:comparativo": "tsx scripts/comparativo.ts",
-    "relatorio:numeros": "tsx scripts/glossario-tex.ts && tsx --env-file=.env scripts/numeros-tex.ts"
+    "relatorio:numeros": "tsx scripts/glossario-tex.ts && tsx scripts/tecnologia-tex.ts && tsx --env-file=.env scripts/numeros-tex.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",

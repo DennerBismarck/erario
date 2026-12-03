@@ -6,6 +6,7 @@ import { rotMes } from '@/lib/formato';
 import { GLOSSARIO, type ChavePagina } from '@/lib/glossario';
 import { JANELA_PADRAO } from '@/lib/janela';
 import { LOCAL, MUNICIPIO } from '@/lib/municipio';
+import { METODOS, ORGANIZACAO, PILHA, TECNOLOGIAS } from '@/lib/tecnologia';
 
 const MODULOS: { p: ChavePagina; href: string; quem?: string }[] = [
   { p: 'painel', href: '/' },
@@ -94,7 +95,44 @@ export default async function Sobre() {
         </dl>
       </section>
 
-      <p className="fonte">Dúvidas ou sugestões: veja a aba <Link href="/contato">Contato</Link>. O relatório completo das funcionalidades está no repositório do projeto.</p>
+      <section className="painel" aria-labelledby="h-tec">
+        <h3 id="h-tec">Tecnologias usadas</h3>
+        <div className="rolagem"><table>
+          <thead><tr><th>Camada</th><th>Tecnologia</th><th>Para que é usada</th><th>Por que foi escolhida</th></tr></thead>
+          <tbody>{TECNOLOGIAS.map((t) => (
+            <tr key={t.camada}><td className="peq muted">{t.camada}</td><td><b>{t.nome}</b></td><td className="peq">{t.uso}</td><td className="peq">{t.porque}</td></tr>
+          ))}</tbody>
+        </table></div>
+        <div className="grade">
+          <div><h4>Vantagens dessa escolha</h4><ul className="passos">{PILHA.vantagens.map((v) => <li key={v}>{v}</li>)}</ul></div>
+          <div><h4>Desvantagens e limites</h4><ul className="passos">{PILHA.desvantagens.map((v) => <li key={v}>{v}</li>)}</ul></div>
+        </div>
+      </section>
+
+      <section className="painel" aria-labelledby="h-org">
+        <h3 id="h-org">Organização do código</h3>
+        <dl className="ficha">{ORGANIZACAO.map((o) => <div key={o.pasta}><dt className="mono">{o.pasta}</dt><dd>{o.conteudo}</dd></div>)}</dl>
+      </section>
+
+      <section className="painel" aria-labelledby="h-metodos">
+        <h3 id="h-metodos">Como foi feito: métodos, algoritmos e bibliotecas</h3>
+        <p className="peq muted">Clique em cada método para ver onde ele aparece, o código, a biblioteca, o algoritmo passo a passo, por que foi feito assim e as vantagens e desvantagens.</p>
+        <div className="metodos">{METODOS.map((m) => (
+          <details key={m.chave} className="metodo">
+            <summary><b>{m.nome}</b><span className="peq muted">{m.disciplina} · {m.onde}</span></summary>
+            <dl className="ficha">
+              <div><dt>Código</dt><dd className="mono peq">{m.arquivo}</dd></div>
+              <div><dt>Biblioteca</dt><dd>{m.biblioteca}</dd></div>
+              <div><dt>Algoritmo</dt><dd><ol className="passos">{m.algoritmo.map((a) => <li key={a}>{a}</li>)}</ol></dd></div>
+              <div><dt>Por que assim</dt><dd>{m.porque}</dd></div>
+              <div><dt>Vantagens</dt><dd><ul className="passos">{m.vantagens.map((v) => <li key={v}>{v}</li>)}</ul></dd></div>
+              <div><dt>Desvantagens</dt><dd><ul className="passos">{m.desvantagens.map((v) => <li key={v}>{v}</li>)}</ul></dd></div>
+            </dl>
+          </details>
+        ))}</div>
+      </section>
+
+      <p className="fonte">Dúvidas ou sugestões: veja a aba <Link href="/contato">Contato</Link>. O relatório completo das funcionalidades, com as fórmulas, está no repositório do projeto.</p>
     </>
   );
 }

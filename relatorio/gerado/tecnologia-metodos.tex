@@ -1,0 +1,426 @@
+% Gerado por app/scripts/tecnologia-tex.ts a partir de app/src/lib/tecnologia.ts. Não edite à mão.
+\subsubsection{Cubo de despesas (BI e OLAP)}\label{met:cubo}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Business Intelligence e OLAP. \textbf{Onde aparece:} Despesas, Painel e Relatório.\\
+\textbf{Código:} {\small\texttt{app/src/lib/consultas.ts}}.\\
+\textbf{Biblioteca:} SQL do PostgreSQL, enviado pelo Prisma; nenhuma biblioteca de OLAP.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Tabela de fatos Empenho (valor, data, mês, grupo, categoria) ligada às dimensões órgão, unidade orçamentária, subfunção (com a função) e credor: o esquema estrela.
+  \item Cada filtro da tela vira uma condição SQL com parâmetro (fatiar e filtrar, o slice e dice).
+  \item A agregação é SELECT dimensão, SUM(valor), COUNT(*) ... GROUP BY dimensão, em ordem decrescente de valor.
+  \item O detalhamento (drill-down) segue uma tabela de próximos níveis: órgão $\rightarrow$ unidade $\rightarrow$ categoria $\rightarrow$ credor $\rightarrow$ mês, e função $\rightarrow$ subfunção $\rightarrow$ credor.
+  \item A série mensal é a mesma consulta agrupada por mês, com zero nos meses sem empenho.
+\end{enumerate}
+\paragraph{Por que assim.} Com as dezenas de milhares de empenhos de um município, o PostgreSQL agrega em milissegundos. Por isso o cubo não é pré-calculado (MOLAP): cada combinação de filtros é consultada na hora, direto nas tabelas (ROLAP).
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Sempre atualizado: um empenho novo aparece no próximo clique.
+  \item Qualquer combinação de filtros funciona, sem preparar o cubo antes.
+  \item Filtros parametrizados, protegidos contra injeção de SQL.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Cada clique é uma consulta ao banco; com milhões de linhas seria preciso guardar agregados prontos.
+  \item As dimensões estão no código: incluir uma nova exige programar.
+\end{itemize}
+
+\subsubsection{Tendência do gasto (regressão linear)}\label{met:tendencia}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Análise de regressão. \textbf{Onde aparece:} Tendências e Painel (maior aumento).\\
+\textbf{Código:} {\small\texttt{app/src/lib/motores/analise.js (regressaoLinear, somaMovel12, tendencia) e app/src/lib/tendencias.ts}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Monta a série mensal de cada categoria, unidade $\times$ categoria ou credor; pessoas físicas ficam de fora.
+  \item Só entram séries com 24 meses ou mais e com gasto mínimo nos 12 meses anteriores (0,1\% do gasto anual com fornecedores).
+  \item Calcula a soma móvel de 12 meses: cada ponto é o gasto dos 12 meses que terminam nele.
+  \item Ajusta a reta por mínimos quadrados: b1 = Sxy / Sxx e b0 = média de y $-$ b1 $\cdot$ média de x.
+  \item Calcula R$^2$ = 1 $-$ SQE / SQT e o erro-padrão Se = raiz de SQE / (n $-$ 2).
+  \item Compara os 12 meses mais recentes com os 12 anteriores, em reais e em percentual.
+\end{enumerate}
+\paragraph{Por que assim.} Cada ponto da soma de 12 meses cobre um ano inteiro, então janeiro alto ou julho baixo não parecem tendência: a sazonalidade some sem precisar de um modelo sazonal. A regressão simples é a dos slides e pode ser conferida à mão.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Fácil de explicar: a reta diz quanto o gasto anual cresce por mês.
+  \item Não confunde o efeito das estações do ano com crescimento.
+  \item Fórmula fechada, sem cálculo iterativo.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item A soma móvel reage devagar: uma mudança leva meses para aparecer inteira.
+  \item Pontos vizinhos da soma móvel compartilham 11 meses, não são independentes, e o R$^2$ fica otimista.
+  \item Supõe que a tendência é uma linha reta.
+\end{itemize}
+
+\subsubsection{Projeção até dezembro (séries temporais)}\label{met:projecao}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Séries temporais. \textbf{Onde aparece:} Painel e Relatório.\\
+\textbf{Código:} {\small\texttt{app/src/lib/previsao.ts}}.\\
+\textbf{Biblioteca:} Própria; usa a regressão de analise.js.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Ajusta uma reta à série mensal de fornecedores.
+  \item Índice sazonal de cada mês do ano = média das razões entre o valor observado e a reta, em todos os anos.
+  \item Normaliza os 12 índices para que somem 12.
+  \item Divide cada mês pelo seu índice (série dessazonalizada) e ajusta uma nova reta.
+  \item Previsão de um mês futuro = reta $\times$ índice do mês; faixa = previsão $\pm$ 2 $\cdot$ Se $\cdot$ índice.
+  \item Teste retroativo: esconde trimestres já conhecidos, prevê e mede o erro percentual absoluto médio (EPAM) e o erro do total.
+\end{enumerate}
+\paragraph{Por que assim.} É a decomposição com índices sazonais vista em sala (exemplo da WaterCraft): separa tendência e sazonalidade de um jeito que o gestor entende. O teste retroativo mostra, com os dados reais, quanto a previsão costuma errar.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Captura os meses que costumam ser altos ou baixos.
+  \item O erro é medido nos próprios dados, e o Painel o mostra.
+  \item Poucos parâmetros, sem ajuste fino.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Com menos de três anos de dados, cada índice sazonal se apoia em 2 ou 3 observações.
+  \item Não prevê choques, como ano eleitoral, emendas ou emergências.
+  \item A faixa $\pm$ 2 $\cdot$ Se é aproximada e supõe erros parecidos em todos os meses.
+\end{itemize}
+
+\subsubsection{Empenho atípico (mineração de dados)}\label{met:atipico}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Mineração de dados: detecção de anomalias. \textbf{Onde aparece:} Alertas.\\
+\textbf{Código:} {\small\texttt{app/src/lib/motores/analise.js (valoresAtipicos) e app/src/lib/alertas.ts}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Agrupa os empenhos de pessoas jurídicas por credor $\times$ unidade $\times$ categoria, o mais perto possível de ``mesmo contrato''. Ficam de fora os empenhos anuais, globais ou por estimativa, os de janeiro (mês em que costumam sair os empenhos para o ano todo) e as categorias pagas por estimativa: energia, água, combustíveis e correios.
+  \item Só avalia grupos com 12 empenhos ou mais.
+  \item Calcula a mediana e o desvio absoluto mediano (MAD) do grupo.
+  \item Escore z modificado de cada empenho: z = 0,6745 $\cdot$ (x $-$ mediana) / MAD.
+  \item Aponta o empenho com z acima de 6, valor de pelo menos 5 vezes a mediana e acima do limite de valor.
+\end{enumerate}
+\paragraph{Por que assim.} Mediana e MAD não são puxadas pelos próprios valores extremos, ao contrário de média e desvio-padrão: um empenho gigante não esconde a si mesmo. O limiar 6, acima do usual 3,5, veio da calibração com os dados reais, em que um mesmo credor tem contratos de tamanhos diferentes.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Robusto a valores extremos.
+  \item Compara o credor com ele mesmo, não com outros fornecedores.
+  \item O alerta mostra a mediana e quantas vezes ela foi superada.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Credores com menos de 12 empenhos não são avaliados.
+  \item O limiar foi calibrado em Caicó e pode precisar de ajuste em outro município.
+  \item Um aditivo grande e legítimo também aparece, por isso o alerta é um ponto a conferir.
+\end{itemize}
+
+\subsubsection{Mês acima do esperado (séries temporais)}\label{met:mes}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Séries temporais e regressão. \textbf{Onde aparece:} Alertas.\\
+\textbf{Código:} {\small\texttt{app/src/lib/motores/analise.js (indicesSazonais, foraDoPadrao) e app/src/lib/alertas.ts}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Para cada unidade $\times$ categoria, monta a série mensal com todo o histórico.
+  \item Índices sazonais = valor de cada mês do primeiro ano / média mensal desse ano; exige gasto em pelo menos 10 dos 12 meses.
+  \item Dessazonaliza os meses seguintes, até o mês anterior ao avaliado, e ajusta a reta (pelo menos 6 pontos).
+  \item Previsto = reta $\times$ índice do mês; limite superior = ($\hat{Y}$ + 2 $\cdot$ Se) $\times$ índice.
+  \item Alerta se o valor real passa do limite, o excesso é de pelo menos 20\% do previsto e passa do limite de valor.
+  \item Só aparecem os meses da janela de avaliação (padrão: os 3 últimos).
+\end{enumerate}
+\paragraph{Por que assim.} Cada mês é previsto só com o que se sabia antes dele, como o controle interno faria na época, sem olhar o futuro. Separar o índice sazonal da tendência evita alertar todo dezembro só porque dezembro é sempre alto.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Separa o que é sazonal do que está fora do padrão.
+  \item Não usa informação posterior ao mês avaliado.
+  \item Mostra o gráfico com o previsto e o limite.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Precisa de 18 meses de série; antes disso não há alerta.
+  \item Se o primeiro ano foi atípico, os índices ficam distorcidos.
+  \item Com centenas de pares unidade $\times$ categoria, alguns alertas falsos são esperados só pelo acaso.
+\end{itemize}
+
+\subsubsection{Possível duplicidade (regra de auditoria)}\label{met:duplicidade}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Regras de negócio e auditoria. \textbf{Onde aparece:} Alertas.\\
+\textbf{Código:} {\small\texttt{app/src/lib/alertas.ts}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Normaliza a justificativa: maiúsculas, sem acentos e sem pontuação, mas com os números.
+  \item Agrupa empenhos de pessoas jurídicas por credor + valor em centavos + justificativa normalizada.
+  \item Ordena cada grupo por data e compara empenhos vizinhos.
+  \item Aponta o par com números diferentes, no mesmo mês, até 7 dias de distância e acima do limite de valor.
+  \item Se um veio do TCE-RN e o outro de planilha, o título vira ``Lançamento repetido entre fontes''.
+\end{enumerate}
+\paragraph{Por que assim.} Uma regra fixa é fácil de conferir e de explicar. A exigência do mesmo mês veio da conferência manual, que mostrou parcelas mensais de contratos (31/07 e 01/08) sendo apontadas.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Sem falso alerta por arredondamento, porque compara centavos.
+  \item Rápida: um agrupamento e uma ordenação.
+  \item Diz exatamente por que o par foi apontado.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Não pega duplicidade com valor ou texto um pouco diferente.
+  \item Duas entregas legítimas iguais no mesmo mês também aparecem.
+\end{itemize}
+
+\subsubsection{Classificação dos empenhos por regras}\label{met:classificacao}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Mineração de dados: classificação por regras. \textbf{Onde aparece:} Todas as telas (grupo e categoria de cada empenho).\\
+\textbf{Código:} {\small\texttt{app/src/lib/classificacao.ts}}.\\
+\textbf{Biblioteca:} Expressões regulares do JavaScript.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Lê a justificativa do empenho, que é texto livre no SIAI.
+  \item Decide o grupo: pessoal (folha, INSS, FGTS...), dívida e repasses, ou fornecedores.
+  \item Testa as regras de categoria em ordem; a primeira que casar vence.
+  \item O que nenhuma regra reconhece fica em ``Outros''.
+  \item Uma amostra conferida à mão mede a taxa de acerto (aba Classificação).
+\end{enumerate}
+\paragraph{Por que assim.} O Anexo 14 não traz a natureza da despesa de cada empenho. Sem exemplos rotulados para treinar um modelo, regras explícitas são a opção auditável: qualquer pessoa lê a regra e entende por que um empenho caiu numa categoria.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Transparente e fácil de corrigir.
+  \item Não precisa de dados de treino.
+  \item Rápida: classifica todos os empenhos durante a carga.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Depende de como cada prefeitura escreve as justificativas; as regras foram escritas com textos de Caicó.
+  \item A ordem das regras importa e exige cuidado ao incluir uma nova.
+  \item Parte do gasto fica em ``Outros''.
+\end{itemize}
+
+\subsubsection{Taxa de acerto com intervalo de Wilson}\label{met:wilson}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Estatística: estimação por intervalo. \textbf{Onde aparece:} Classificação.\\
+\textbf{Código:} {\small\texttt{app/src/app/classificacao/page.tsx}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Sorteia de forma reprodutível (ordem pelo hash MD5 do número e da data) uma amostra fixa de 120 empenhos de fornecedores, pessoa jurídica, de 2025 em diante.
+  \item A pessoa confere a categoria de cada um e marca se está certa.
+  \item Taxa de acerto p = acertos / n.
+  \item Intervalo de 95\% de Wilson, com z = 1,96: centro = (p + $z^2$/2n) / (1 + $z^2$/n); meia-largura = z $\cdot$ raiz de [p(1 $-$ p)/n + $z^2$/4n$^2$] / (1 + $z^2$/n).
+\end{enumerate}
+\paragraph{Por que assim.} O intervalo comum (p $\pm$ 1,96 $\cdot$ raiz de p(1 $-$ p)/n) falha com amostras pequenas e taxas perto de 100\%, que é o caso aqui. O de Wilson continua entre 0 e 100\% e acerta mais a faixa real.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Funciona com poucas conferências.
+  \item Mostra a incerteza, não só a taxa.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Vale só para o recorte da amostra: pessoa jurídica, de 2025 em diante.
+  \item Depende de alguém conferir à mão.
+\end{itemize}
+
+\subsubsection{Comparativo por habitante}\label{met:comparativo}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} BI: indicador normalizado. \textbf{Onde aparece:} Comparativo.\\
+\textbf{Código:} {\small\texttt{app/scripts/comparativo.ts e app/src/app/comparativo/page.tsx}}.\\
+\textbf{Biblioteca:} Própria; dados do TCE-RN e do IBGE.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Lista os municípios da mesma Região Geográfica Imediata do IBGE.
+  \item Baixa os empenhos da Prefeitura e dos fundos de Saúde e de Assistência Social de cada um e os classifica com as mesmas regras.
+  \item Divide o total pela população estimada pelo IBGE: reais por habitante.
+  \item Usa a mediana regional como referência e mostra a posição do município.
+\end{enumerate}
+\paragraph{Por que assim.} Dividir pela população torna comparáveis municípios de tamanhos diferentes. A mediana não é puxada por um único município muito acima ou muito abaixo dos outros.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Indicador simples e comparável.
+  \item Mesma classificação para todos os municípios.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item A cobertura depende do que a API do TCE-RN devolve na carga.
+  \item Cada município escreve as justificativas de um jeito, o que afeta as categorias.
+  \item A população é uma estimativa.
+\end{itemize}
+
+\subsubsection{AHP: pesos e consistência}\label{met:ahp}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Processo de Análise Hierárquica (AHP). \textbf{Onde aparece:} Contratação, Votação e Cálculo AHP.\\
+\textbf{Código:} {\small\texttt{app/src/lib/motores/ahp.js}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Monta a matriz recíproca n $\times$ n a partir das (n$^2$ $-$ n)/2 respostas: $a_{ji}$ = 1 / $a_{ij}$.
+  \item Divide cada célula pela soma da sua coluna.
+  \item Pesos = média de cada linha da matriz normalizada.
+  \item $\lambda_{\max}$ = média de (A $\cdot$ w)$_i$ / $w_{i}$; CI = ($\lambda_{\max}$ $-$ n) / (n $-$ 1); CR = CI / RI, com o índice aleatório de Saaty.
+  \item Aceita o julgamento com CR $\le$ 0,10.
+\end{enumerate}
+\paragraph{Por que assim.} É o procedimento dos slides (Semana 09), que pode ser conferido à mão; o sistema reproduz exatamente os números do exemplo da aula. Para matrizes consistentes, a média das linhas normalizadas dá o mesmo vetor que o autovetor principal; com CR até 0,10, a diferença é pequena.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Cada passo pode ser conferido à mão.
+  \item O CR detecta respostas contraditórias.
+  \item Funciona com critérios sem número, como qualidade e segurança.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item É uma aproximação do autovetor principal de Saaty, que seria calculado por iteração.
+  \item O número de perguntas cresce rápido: 10 para 5 critérios, 21 para 7.
+  \item Incluir ou retirar uma alternativa pode inverter a ordem das outras (reversão de ordem, um problema conhecido do AHP).
+\end{itemize}
+
+\subsubsection{Decisão em grupo e sugestão de correção}\label{met:grupo}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} AHP em grupo. \textbf{Onde aparece:} Votação e Resultado.\\
+\textbf{Código:} {\small\texttt{app/src/lib/motores/ahp.js (agregarGrupo, diagnosticarInconsistencia) e app/src/components/Votacao.tsx}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Cada participante vota numa página própria; pesos e CR são recalculados no navegador a cada movimento.
+  \item Para sugerir uma correção, compara cada resposta $a_{ij}$ com $w_{i}$ / $w_{j}$, mede o afastamento em escala logarítmica e sugere o valor da escala de Saaty mais próximo.
+  \item O servidor só aceita o voto com CR $\le$ 0,10.
+  \item Grupo: cada célula da matriz é a média geométrica das respostas de quem votou (agregação de julgamentos individuais), e o AHP é aplicado à matriz do grupo.
+\end{enumerate}
+\paragraph{Por que assim.} A média geométrica é a que preserva a reciprocidade: a média de 3 e 1/3 dá 1 (Forman e Peniwati, 1998). A escala logarítmica trata 3 e 1/3 como igualmente distantes de 1.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item O grupo decide sem precisar de reunião: cada um vota pelo link.
+  \item Quem errou sem querer vê qual resposta conflita e como corrigir.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Todos os votos têm o mesmo peso, sem distinguir experiência.
+  \item Um voto extremo puxa a média do grupo.
+  \item O link funciona como senha: se for repassado, outra pessoa pode votar.
+\end{itemize}
+
+\subsubsection{Síntese, sensibilidade e plano no orçamento}\label{met:sintese}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} AHP: síntese e análise de sensibilidade. \textbf{Onde aparece:} Resultado e Justificativa.\\
+\textbf{Código:} {\small\texttt{app/src/lib/motores/ahp.js (prioridadesPorDado, sintetizar, reponderar, sensibilidade) e app/src/app/contratacao/[id]/page.tsx}}.\\
+\textbf{Biblioteca:} Própria, sem dependências.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Prioridade das alternativas: critério numérico = valor / soma dos valores, ou (1/valor) / soma dos inversos quando menor é melhor; critério par a par = AHP sobre a avaliação técnica.
+  \item Pontuação = soma, em todos os critérios, de peso do critério $\times$ prioridade da alternativa.
+  \item Sensibilidade: varre o peso de um critério de 0 a 100\% em 100 passos, reescalando os outros na mesma proporção; quando a líder muda, acha o ponto exato por bisseção (40 iterações).
+  \item Plano no orçamento: percorre as demandas na ordem do AHP e inclui cada uma que ainda cabe no saldo.
+\end{enumerate}
+\paragraph{Por que assim.} A soma ponderada é a síntese padrão do AHP. A varredura com bisseção encontra o ponto de virada sem precisar de fórmula fechada. O plano segue a fila decidida pelo grupo, o que é fácil de explicar em reunião.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Mostra por que a alternativa venceu: a contribuição de cada critério.
+  \item Diz o quanto a recomendação muda se os pesos mudarem.
+  \item O plano respeita a ordem de prioridade.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Normalizar dados numéricos por proporção supõe que o dobro do valor vale o dobro (ou a metade) da preferência; por isso só são aceitos valores positivos.
+  \item A sensibilidade varia um critério por vez.
+  \item O plano não garante a maior pontuação total que caberia no orçamento; isso seria o problema da mochila, mais difícil de explicar.
+\end{itemize}
+
+\subsubsection{Importação de planilhas (ETL)}\label{met:importacao}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} ETL e qualidade de dados. \textbf{Onde aparece:} Importar.\\
+\textbf{Código:} {\small\texttt{app/src/lib/importacao.ts}}.\\
+\textbf{Biblioteca:} SheetJS (xlsx) para ler os arquivos; transação do PostgreSQL via Prisma.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Lê o arquivo (até 5 MB e 20 mil linhas) com a SheetJS.
+  \item Reconhece as colunas pelos nomes mais comuns (``valor empenhado'', ``fornecedor'', ``CNPJ''...), sem diferença de acentos e maiúsculas.
+  \item Valida cada linha: data existente, valor diferente de zero, documento do credor e empenho repetido no próprio arquivo. CPF é mascarado e vira hash.
+  \item Classifica com as mesmas regras dos dados do TCE-RN e mostra a prévia com os erros por linha; linhas que já estão no banco são puladas.
+  \item Grava tudo numa transação, como um lote: ou entra o arquivo inteiro, ou nada. O lote pode ser desfeito.
+\end{enumerate}
+\paragraph{Por que assim.} A prefeitura tem dados que o portal ainda não mostra, como meses não enviados ao TCE-RN. A prévia e o tudo ou nada evitam que um arquivo com erro deixe o banco pela metade.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Aceita os formatos que a prefeitura já usa.
+  \item Nada é gravado com erro.
+  \item Desfazer é um clique.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Colunas com nomes muito diferentes dos previstos não são reconhecidas.
+  \item O arquivo não é guardado; para refazer, é preciso enviá-lo de novo.
+\end{itemize}
+
+\subsubsection{Carga dos dados abertos (ETL)}\label{met:carga}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} ETL e data warehouse. \textbf{Onde aparece:} Todo o sistema.\\
+\textbf{Código:} {\small\texttt{app/scripts/importar-tce.ts, pagamentos.ts e comparativo.ts}}.\\
+\textbf{Biblioteca:} fetch nativo do Node.js e Prisma.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Baixa cada conjunto (órgão $\times$ ano) da API do TCE-RN e guarda uma cópia em disco; as cargas seguintes usam a cópia, e a atualização baixa de novo só o ano corrente.
+  \item Descarta respostas de erro da API, que responde com sucesso e o texto ``Ocorreu um error'', para não gravar dados vazios.
+  \item Espera 400 ms entre chamadas, para não sobrecarregar a API.
+  \item Classifica cada empenho, mascara CPF e regrava os empenhos do TCE-RN de cada órgão; planilhas importadas e conferências são preservadas.
+  \item Completa nomes de empresas pelos contratos do TCE-RN e, se pedido, pela BrasilAPI.
+  \item O fim do período é o último mês em que todos os órgãos já têm dados, para um mês incompleto não parecer queda.
+\end{enumerate}
+\paragraph{Por que assim.} A cópia local deixa a carga repetível e independente da API, que às vezes sai do ar. Regravar por órgão deixa os dados iguais aos do portal a cada atualização.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Repetível e sem depender da API depois da primeira carga.
+  \item Erros da API não viram dados.
+  \item Pode ser agendada para rodar todo mês.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item A API do TCE-RN é lenta e sai do ar; a primeira carga pode demorar.
+  \item Os dados não são auditados: o sistema mostra o que o município informou.
+\end{itemize}
+
+\subsubsection{Login e perfis de acesso}\label{met:login}
+
+{\raggedright\noindent\textbf{Conteúdo da disciplina:} Segurança da informação. \textbf{Onde aparece:} Todas as telas.\\
+\textbf{Código:} {\small\texttt{app/src/lib/auth.ts e app/src/middleware.ts}}.\\
+\textbf{Biblioteca:} node:crypto, nativo do Node.js.\par}
+
+\paragraph{Algoritmo.}
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item A senha é guardada com scrypt e um sal aleatório de 16 bytes; nunca em texto.
+  \item A sessão (usuário, perfil e validade de 12 horas) é assinada com HMAC-SHA256 e vai num cookie inacessível a scripts da página.
+  \item Senha e assinatura são comparadas em tempo constante.
+  \item O middleware manda para o login quem não tem sessão; cada ação confere o perfil de novo no servidor.
+\end{enumerate}
+\paragraph{Por que assim.} São algoritmos padrão que já vêm com o Node, sem serviço externo de login. O scrypt é lento de propósito, o que encarece tentativas de adivinhar senhas.
+
+\paragraph{Vantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Sem dependência externa.
+  \item Senhas difíceis de recuperar mesmo com acesso ao banco.
+  \item Cada perfil vê e faz só o que pode.
+\end{itemize}
+\paragraph{Desvantagens.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Não há recuperação de senha nem limite de tentativas de login.
+  \item Usuários são criados por comando no terminal.
+\end{itemize}
+

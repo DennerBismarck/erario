@@ -35,6 +35,7 @@ async function main() {
   const per = await periodo();
   const ano = Number(per.fim.slice(0, 4)), mm = per.fim.slice(5);
   def('MunNome', MUNICIPIO.nome);
+  def('JurPref', MUNICIPIO.jurisdicionados[0]); def('JurSaude', MUNICIPIO.jurisdicionados[1]); def('JurAssist', MUNICIPIO.jurisdicionados[2]);
   def('MunLocal', `${MUNICIPIO.nome}/${MUNICIPIO.uf}`);
   def('PerInicio', rotMesLongo(per.inicio));
   def('PerFim', rotMesLongo(per.fim));

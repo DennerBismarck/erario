@@ -214,7 +214,7 @@ export const GLOSSARIO = {
   },
   sobre: {
     titulo: 'Sobre',
-    serve: 'Apresenta o Erário: o problema que ele resolve, para quem, o que cada aba responde, como usar passo a passo e de onde vêm os dados.',
+    serve: 'Apresenta o Erário: o problema que ele resolve, para quem, o que cada aba responde, como usar passo a passo, de onde vêm os dados e como o sistema foi feito (tecnologias, bibliotecas e algoritmos, com vantagens e desvantagens).',
     termos: [],
   },
   contato: {

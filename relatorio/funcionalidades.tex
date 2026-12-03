@@ -11,6 +11,7 @@
 \usepackage{xspace}
 \usepackage{xurl}
 \usepackage{enumitem}
+\usepackage{needspace}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
@@ -77,8 +78,8 @@ o controle interno (alertas e conferência), o agente de contratação e as equi
 
 A fonte principal é a API de Dados Abertos do TCE-RN, alimentada pelo SIAI, o sistema pelo qual os
 municípios prestam contas ao tribunal. O Erário carrega os três órgãos do Poder Executivo de \MunNome
-que movimentam o orçamento: Prefeitura Municipal (identificador 387 no TCE-RN), Fundo Municipal de
-Saúde (727) e Fundo Municipal de Assistência Social (1062). A Câmara Municipal fica de fora, porque
+que movimentam o orçamento: Prefeitura Municipal (identificador \JurPref no TCE-RN), Fundo Municipal de
+Saúde (\JurSaude) e Fundo Municipal de Assistência Social (\JurAssist). A Câmara Municipal fica de fora, porque
 não é gasto da Prefeitura.
 
 \begin{center}
@@ -133,7 +134,7 @@ Relatório & O que levar para a reunião do mês? & Consolidação dos indicador
 Contratação & Qual solução contratar? O que cabe no orçamento? & AHP com grupo e sensibilidade & todos (criar: gestor) \\
 Importar & Como incluir o que o portal ainda não mostra? & ETL & gestor \\
 Classificação & Dá para confiar nas categorias? & Amostragem e intervalo de confiança & gestor e controle \\
-Sobre e Contato & O que é, como usar e com quem falar? & Apresentação e instruções (seção~\ref{sec:sobre}) & todos \\
+Sobre e Contato & O que é, como usar, como foi feito e com quem falar? & Apresentação, uso e tecnologias (seções~\ref{sec:sobre} e~\ref{sec:tecnologia}) & todos \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -144,7 +145,8 @@ A Figura~\ref{fig:fluxo} resume a arquitetura. Os scripts de carga baixam os dad
 IBGE, guardam uma cópia local (para não sobrecarregar a API) e gravam no banco PostgreSQL em
 \emph{esquema estrela}: uma tabela de fatos (empenhos) ligada a dimensões (órgão, unidade, subfunção,
 credor, categoria, mês). As telas consultam o banco e chamam os motores de análise, que são os mesmos
-testados contra os exemplos dos slides.
+testados contra os exemplos dos slides. A Seção~\ref{sec:tecnologia} detalha as tecnologias e o
+algoritmo de cada método.
 
 \begin{figure}[htbp]\centering
 \begin{tikzpicture}[node distance=6mm and 9mm, every node/.style={font=\small},
@@ -204,8 +206,11 @@ publicados, mas espalhados em anexos que uma equipe pequena não tem tempo de cr
 (gestor, controle interno e equipe de planejamento e contratação) e as três decisões apoiadas. Mostra
 também quantos empenhos, órgãos e credores foram carregados, e em que período. Em seguida vem uma
 tabela com cada aba, para que serve e o método da disciplina, com os mesmos textos do topo de cada
-tela, e um passo a passo de uso, do login à importação de planilhas. A página termina com a origem
-dos dados e os cuidados ao lê-los.
+tela, e um passo a passo de uso, do login à importação de planilhas, seguido da origem dos dados e
+dos cuidados ao lê-los. A parte final mostra como o sistema foi feito: as tecnologias usadas e por
+quê, as vantagens e desvantagens dessa escolha, a organização do código e, para cada método, a
+biblioteca, o algoritmo passo a passo, a razão de ter sido feito assim, as vantagens e as
+desvantagens. Esses textos são os mesmos da Seção~\ref{sec:tecnologia}, gerados do mesmo arquivo.
 
 \paragraph{Contato.} \input{gerado/serve-contato.tex} Traz o nome e o contato de cada integrante da
 equipe, a disciplina, o professor e a instituição, o endereço do código-fonte e a orientação para
@@ -621,6 +626,51 @@ conferidos. A taxa de acerto só terá valor quando a equipe conferir boa parte 
 conferidos e acerto perto de 90\%, o intervalo fica em torno de $\pm 5$ pontos percentuais.
 
 % =====================================================================
+\section{Tecnologias e implementação}\label{sec:tecnologia}
+
+Esta seção explica como o Erário foi construído: as tecnologias usadas, as bibliotecas de cada
+método, o algoritmo implementado, por que foi feito desse jeito e as vantagens e desvantagens de
+cada escolha. Os textos vêm do arquivo \texttt{app/src/lib/tecnologia.ts}, o mesmo que a aba Sobre
+mostra no sistema (Seção~\ref{sec:sobre}).
+
+\subsection{Arquitetura em uma frase}
+
+O Erário é uma aplicação web única, escrita em TypeScript com Next.js, que lê um banco PostgreSQL.
+Quando alguém abre uma página, o servidor confere o login (cookie assinado), consulta o banco,
+chama os motores de análise e devolve a página pronta; o navegador só recebe HTML e os poucos
+componentes interativos (gráficos, votação, formulário de novo estudo, importador e sensibilidade).
+Os dados chegam ao banco por scripts de carga, separados da aplicação, que podem ser agendados.
+
+Os métodos da disciplina ficam em dois arquivos de JavaScript puro, sem nenhuma dependência:
+\texttt{analise.js} (regressão, séries temporais, anomalias e regras de auditoria) e
+\texttt{ahp.js} (AHP). Eles funcionam igual no servidor e no navegador, o que permite, por
+exemplo, recalcular os pesos e o CR a cada movimento na tela de votação sem ir ao servidor. Nenhuma
+biblioteca de estatística, de AHP ou de gráficos foi usada: cada cálculo pode ser conferido à mão,
+e os testes reproduzem os exemplos dos slides (Seção~\ref{sec:testes}).
+
+\needspace{12\baselineskip}
+\subsection{Tecnologias usadas}
+
+\input{gerado/tecnologia-pilha.tex}
+
+\subsection{Vantagens e desvantagens da arquitetura}
+
+\input{gerado/tecnologia-balanco.tex}
+
+\subsection{Organização do código}
+
+\input{gerado/tecnologia-organizacao.tex}
+
+\subsection{Métodos, algoritmos e bibliotecas}
+
+Para cada método: o conteúdo da disciplina a que corresponde, onde aparece no sistema, o arquivo do
+código, a biblioteca usada, o algoritmo passo a passo, por que foi feito assim e as vantagens e
+desvantagens. As fórmulas do AHP estão detalhadas, com um exemplo numérico, na
+Seção~\ref{sec:calculo}.
+
+\input{gerado/tecnologia-metodos.tex}
+
+% =====================================================================
 \section{Privacidade e segurança}
 
 \begin{itemize}[itemsep=2pt]
@@ -637,7 +687,7 @@ conferidos e acerto perto de 90\%, o intervalo fica em torno de $\pm 5$ pontos p
 \end{itemize}
 
 % =====================================================================
-\section{Validação e testes}
+\section{Validação e testes}\label{sec:testes}
 
 O projeto tem testes automáticos (\texttt{npm test}) que garantem que os métodos reproduzem o
 material da disciplina e que as partes críticas não regridem:
@@ -649,7 +699,10 @@ material da disciplina e que as partes críticas não regridem:
   \item \textbf{Classificação:} textos reais de empenhos do SIAI, com o grupo e a categoria esperados;
   \item \textbf{Importação:} formatos de número e data, CNPJ sem zeros, CPF nunca em claro, total exato,
   reimportação sem duplicar e desfazer;
-  \item \textbf{Login:} assinatura do cookie, expiração e senha errada.
+  \item \textbf{Login:} assinatura do cookie, expiração e senha errada;
+  \item \textbf{Janela dos alertas:} meses avaliados, valor padrão e textos da janela;
+  \item \textbf{Documentação técnica:} todo arquivo de código citado na Seção~\ref{sec:tecnologia}
+  e na aba Sobre existe, e cada método tem algoritmo, vantagens e desvantagens preenchidos.
 \end{itemize}
 
 % =====================================================================
