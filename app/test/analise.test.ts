@@ -1,8 +1,8 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const A = require('../src/lib/motores/analise.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import A from '@/lib/motores/analise';
 
-const perto = (v, esperado, tol) => assert.ok(Math.abs(v - esperado) <= tol, `esperado ${esperado}, obtido ${v}`);
+const perto = (v: number, esperado: number, tol: number) => assert.ok(Math.abs(v - esperado) <= tol, `esperado ${esperado}, obtido ${v}`);
 
 test('regressão reproduz o exemplo do slide (Ragsdale, cap. 9): b0, b1, R² e Se', () => {
   const X = [30, 40, 40, 50, 60, 70, 70, 70, 80, 90];
@@ -24,7 +24,7 @@ test('intervalo de previsão aproximado do slide: Ŷ ± 2·Se em X = 65 dá 356,
 test('valores atípicos: mediana e MAD apontam só o valor fora da curva', () => {
   const v = [5000, 6000, 5500, 6200, 5800, 5900, 6100, 40000];
   const at = A.valoresAtipicos(v);
-  assert.deepEqual(at.map((r) => r.i), [7]);
+  assert.deepEqual(at.map((r: { i: number }) => r.i), [7]);
 });
 
 test('tendência pela soma móvel de 12 meses ignora sazonalidade pura', () => {
