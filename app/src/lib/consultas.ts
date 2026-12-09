@@ -67,8 +67,8 @@ export async function cubo(f: Filtro, dim: Dim): Promise<Linha[]> {
   return r.map((x) => ({ chave: x.chave, rotulo: dim === 'fonte' ? rotuloFonte(x.chave) : x.rotulo, valor: Number(x.valor), qtd: Number(x.qtd) }));
 }
 
-export async function total(f: Filtro) {
-  const [r] = await prisma.$queryRaw<{ valor: Prisma.Decimal | null; qtd: bigint }[]>`SELECT sum(e.valor) AS valor, count(*) AS qtd ${JOINS} WHERE ${onde(f)}`;
+export async function total(f: Filtro, db: Prisma.TransactionClient = prisma) {
+  const [r] = await db.$queryRaw<{ valor: Prisma.Decimal | null; qtd: bigint }[]>`SELECT sum(e.valor) AS valor, count(*) AS qtd ${JOINS} WHERE ${onde(f)}`;
   return { valor: Number(r.valor ?? 0), qtd: Number(r.qtd) };
 }
 
@@ -79,11 +79,11 @@ export async function serieMensal(f: Filtro, listaMeses: string[]) {
   return listaMeses.map((k) => m.get(k) ?? 0);
 }
 
-export async function empenhos(f: Filtro, limite = 30) {
-  return prisma.$queryRaw<{ id: number; numero: string; data: Date; valor: Prisma.Decimal; justificativa: string; unidade: string; categoria: string; credor: string; tipo: string; subfuncao: string; fonte: string; valorPago: Prisma.Decimal | null; valorLiquidado: Prisma.Decimal | null }[]>`
+export async function empenhos(f: Filtro, limite = 30, deslocamento = 0, db: Prisma.TransactionClient = prisma) {
+  return db.$queryRaw<{ id: number; numero: string; data: Date; valor: Prisma.Decimal; justificativa: string; unidade: string; categoria: string; credor: string; tipo: string; subfuncao: string; fonte: string; valorPago: Prisma.Decimal | null; valorLiquidado: Prisma.Decimal | null }[]>`
     SELECT e.id, e.numero, e.data, e.valor, e.justificativa, u.nome || ' (' || u.codigo || ')' AS unidade, e.categoria,
       CASE WHEN c.tipo = 'PJ' THEN coalesce(c.nome, c.documento) ELSE c.documento END AS credor, c.tipo, s.nome AS subfuncao, e.fonte, e."valorPago", e."valorLiquidado"
-    ${JOINS} WHERE ${onde(f)} ORDER BY e.data DESC, e.valor DESC LIMIT ${limite}`;
+    ${JOINS} WHERE ${onde(f)} ORDER BY e.data DESC, e.valor DESC, e.id DESC LIMIT ${limite} OFFSET ${deslocamento}`;
 }
 
 /** Período coberto pelos dados carregados. */

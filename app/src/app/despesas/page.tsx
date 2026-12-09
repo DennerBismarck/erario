@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import Link from 'next/link';
 import { GraficoColunas } from '@/components/Graficos';
 import { GraficoPizza } from '@/components/GraficoPizza';
@@ -16,8 +17,9 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 const DIMS_GRUPO: Dim[] = ['grupo', 'jurisdicionado', 'unidade', 'funcao', 'subfuncao', 'categoria', 'credor', 'mes', 'fonte'];
 const ROT_FILTRO: Record<string, string> = { j: 'Órgão', uo: 'Unidade', sf: 'Subfunção', cat: 'Categoria', cr: 'Credor', g: 'Grupo', fo: 'Fonte' };
+const EMPENHOS_POR_PAGINA = 30;
 
-function url(f: Filtro, dim: string, extra: Partial<Record<keyof Filtro | 'dim', string | number | undefined>> = {}) {
+function url(f: Filtro, dim: string, extra: Partial<Record<keyof Filtro | 'dim' | 'pagina', string | number | undefined>> = {}) {
   const p = new URLSearchParams();
   const tudo = { ...f, dim, ...extra } as Record<string, unknown>;
   for (const [k, v] of Object.entries(tudo)) if (v !== undefined && v !== '' && v !== null) p.set(k, String(v));
@@ -36,7 +38,20 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const f: Filtro = { de: per.fim.slice(0, 4) + '-01', ate: per.fim, ...Object.fromEntries(Object.entries(filtroDe(sp)).filter(([, v]) => v !== undefined)) };
   const dim = (DIMS_GRUPO.includes(sp.dim as Dim) ? sp.dim : 'grupo') as Dim;
   const lista = meses(f.de!, f.ate!);
-  const [linhas, tot, serie, recentes, op] = await Promise.all([cubo(f, dim), total(f), serieMensal(f, lista), empenhos(f, 30), opcoes()]);
+  const paginaSolicitada = typeof sp.pagina === 'string' && /^\d+$/.test(sp.pagina) ? Number(sp.pagina) : 1;
+  const [linhas, serie, op, { tot, registros, pagina, paginas, deslocamento }] = await Promise.all([
+    cubo(f, dim), serieMensal(f, lista), opcoes(),
+    prisma.$transaction(async (tx) => {
+      const tot = await total(f, tx);
+      const paginas = Math.max(1, Math.ceil(tot.qtd / EMPENHOS_POR_PAGINA));
+      const pagina = Math.min(paginas, Math.max(1, paginaSolicitada));
+      const deslocamento = (pagina - 1) * EMPENHOS_POR_PAGINA;
+      const registros = tot.qtd ? await empenhos(f, EMPENHOS_POR_PAGINA, deslocamento, tx) : [];
+      return { tot, registros, pagina, paginas, deslocamento };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead }),
+  ]);
+  const urlPagina = (numero: number) => `${url(f, dim, { pagina: numero > 1 ? numero : undefined })}#h-emp`;
+  const contagem = (numero: number) => numero.toLocaleString('pt-BR');
   const ativos = (['g', 'j', 'uo', 'sf', 'cat', 'cr', 'fo'] as const).filter((k) => f[k] !== undefined);
   const chips = await Promise.all(ativos.map(async (k) => ({ k, rot: k === 'g' ? NOME_GRUPO[f.g as keyof typeof NOME_GRUPO] : k === 'fo' ? rotuloFonte(f.fo!) : await rotuloFiltro(k, f[k]!) })));
   const prox = PROXIMA[dim];
@@ -98,19 +113,29 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
         </section>
       </div>
       <section className="painel" aria-labelledby="h-emp">
-        <div className="entre"><h3 id="h-emp">Empenhos</h3><span className="muted peq">{recentes.length} mais recentes de {tot.qtd.toLocaleString('pt-BR')}</span></div>
-        <div className="rolagem"><table>
+        <div className="entre">
+          <h3 id="h-emp">Empenhos</h3>
+          {tot.qtd > 0 && <span className="muted peq">{contagem(deslocamento + 1)} a {contagem(deslocamento + registros.length)} de {contagem(tot.qtd)} empenhos</span>}
+        </div>
+        {paginas > 1 && <nav className="lin" aria-label="Paginação de empenhos">
+          {pagina > 2 && <Link className="bt" href={urlPagina(1)} prefetch={false}>Primeira</Link>}
+          {pagina > 1 && <Link className="bt" href={urlPagina(pagina - 1)} rel="prev" prefetch={false}>Anterior</Link>}
+          <span className="muted peq">Página {contagem(pagina)} de {contagem(paginas)}</span>
+          {pagina < paginas && <Link className="bt" href={urlPagina(pagina + 1)} rel="next" prefetch={false}>Próxima</Link>}
+          {pagina < paginas - 1 && <Link className="bt" href={urlPagina(paginas)} prefetch={false}>Última</Link>}
+        </nav>}
+        {registros.length ? <div className="rolagem"><table>
           <thead><tr><th>Data</th><th>Empenho</th><th>Credor</th><th>Unidade</th><th>Categoria</th><th className="n">Empenhado</th></tr></thead>
-          <tbody>{recentes.map((e) => (
+          <tbody>{registros.map((e) => (
             <tr key={e.id} data-dica={rotuloFonte(e.fonte)}><td>{dataBR(e.data)}</td><td className="mono">{e.numero}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="n">{brl(Number(e.valor))}</td></tr>
           ))}</tbody>
-        </table></div>
+        </table></div> : <p className="vazio">Nenhum empenho encontrado para os filtros selecionados.</p>}
         <p className="fonte">A exportação inclui a fonte e a subfunção de cada empenho. Os documentos de pessoas físicas aparecem mascarados.</p>
       </section>
       <ComoInterpretar topicos={[
         { titulo: 'Total e agrupamento', texto: 'O total soma os empenhos que atendem aos filtros. Agrupar muda a forma de distribuir esse total por categoria, unidade, credor ou outra dimensão.' },
         { titulo: 'Pizza e gráfico mensal', texto: 'As fatias mostram a participação de cada item nos valores positivos da seleção. A legenda identifica os itens e os ajustes negativos. O gráfico mensal mostra quando os valores foram empenhados.' },
-        { titulo: 'Empenhos e exportação', texto: 'A tabela mostra os lançamentos mais recentes do recorte. O CSV é gerado com os filtros aplicados e inclui a fonte e a subfunção de cada empenho.' },
+        { titulo: 'Empenhos e exportação', texto: 'Use a paginação para consultar os empenhos do recorte, começando pelos mais recentes. O CSV é gerado com os filtros aplicados e inclui a fonte e a subfunção de cada empenho.' },
       ]} />
     </>
   );
