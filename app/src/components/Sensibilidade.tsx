@@ -61,13 +61,3 @@ export function Sensibilidade({ pesos, prioridades, criterios, alternativas, ini
     </section>
   );
 }
-
-export function Copiar({ texto }: { texto: string }) {
-  const [msg, setMsg] = useState('');
-  return (
-    <div className="lin">
-      <button className="bt pri" type="button" onClick={() => navigator.clipboard.writeText(texto).then(() => setMsg('Texto copiado.'), () => setMsg('Selecione o texto e use Ctrl+C.'))}>Copiar texto</button>
-      <span className="muted" role="status">{msg}</span>
-    </div>
-  );
-}

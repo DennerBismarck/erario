@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  /* config options here */
+  async redirects() {
+    return [{ source: '/contratacao/:caminho*', destination: '/apoio-a-decisao/:caminho*', permanent: false }];
+  },
 };
 
 export default nextConfig;
