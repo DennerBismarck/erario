@@ -30,6 +30,7 @@ export async function criarEstudo(_: Resposta, form: FormData): Promise<Resposta
       avaliacao: {},
     },
   });
+  revalidatePath('/apoio-a-decisao');
   redirect(`/apoio-a-decisao/${estudo.id}`);
 }
 
@@ -64,5 +65,6 @@ export async function registrarAvaliacao(id: number, _: Resposta, form: FormData
   }
 
   revalidatePath(`/apoio-a-decisao/${id}`);
+  revalidatePath('/apoio-a-decisao');
   return { salvo: true };
 }

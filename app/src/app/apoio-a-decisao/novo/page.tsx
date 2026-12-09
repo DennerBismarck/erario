@@ -10,7 +10,7 @@ export default async function NovoEstudoPage() {
   if (s?.perfil !== 'gestor') redirect('/apoio-a-decisao');
   return (
     <>
-      <Link href="/apoio-a-decisao">Voltar aos estudos</Link>
+      <Link className="estudo-voltar" href="/apoio-a-decisao"><span aria-hidden="true">←</span> Voltar aos estudos</Link>
       <Cabecalho titulo="Novo estudo" descricao="Defina o problema, os critérios de decisão e as alternativas a comparar." />
       <NovoEstudo />
       <ComoInterpretar topicos={[

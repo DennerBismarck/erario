@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AvaliacaoEstudo } from '@/components/AvaliacaoEstudo';
-import { Cabecalho } from '@/components/Cabecalho';
 import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { Sensibilidade } from '@/components/Sensibilidade';
 import { sessao } from '@/lib/auth';
@@ -47,46 +46,92 @@ export default async function EstudoPage({ params }: { params: Promise<{ id: str
     resultado.locais.every((m) => m.tipo !== 'par' || m.cr <= 0.1);
   const primeiro = resultado?.sintese.ranking[0];
   const empatou = primeiro && Math.abs(primeiro.valor - (resultado?.sintese.ranking[1]?.valor ?? 0)) <= 1e-9;
+  const recomendado = consistente && !empatou;
 
   return (
     <>
-      <Link href="/apoio-a-decisao">Voltar aos estudos</Link>
-      <Cabecalho titulo={estudo.titulo} descricao={estudo.objetivo} />
-      {exemplo && <p className="fonte">Exemplo fictício para demonstração do método.</p>}
-      <p className="muted">{decisores.length ? `Avaliações de ${decisores.map((d) => d.nome).join(', ')}.` : 'Aguardando a primeira avaliação.'}</p>
+      <Link className="estudo-voltar" href="/apoio-a-decisao"><span aria-hidden="true">←</span> Voltar aos estudos</Link>
+      <header className="painel estudos-exemplo estudo-cabecalho">
+        <div className="estudo-texto">
+          {exemplo && <span className="badge estudo-ficticio">Exemplo fictício</span>}
+          <h2>{estudo.titulo}</h2>
+          <p className="muted">{estudo.objetivo}</p>
+        </div>
+        <dl className="estudo-indicadores">
+          <div><dt>Critérios</dt><dd>{criterios.length}</dd></div>
+          <div><dt>Alternativas</dt><dd>{alternativas.length}</dd></div>
+          <div><dt>Avaliações</dt><dd>{decisores.length}</dd></div>
+        </dl>
+        {decisores.length > 0 && <p className="muted estudo-participantes"><strong>Quem avaliou</strong> {decisores.map((d) => d.nome).join(' · ')}</p>}
+      </header>
 
-      {podeAvaliar && <details className="painel" open={!resultado}>
+      {!resultado && (
+        <section className="painel" aria-labelledby="estudo-pendente">
+          <div className="estudo-texto">
+            <h3 id="estudo-pendente">Aguardando a primeira avaliação</h3>
+            <p className="muted">O ranking e os pesos dos critérios aparecem após o registro das primeiras comparações.</p>
+          </div>
+          <dl className="resumo estudo-opcoes">
+            <div><dt>Critérios</dt><dd>{nomes.join(' · ')}</dd></div>
+            <div><dt>Alternativas</dt><dd>{alternativas.join(' · ')}</dd></div>
+          </dl>
+        </section>
+      )}
+
+      {podeAvaliar && <details className="painel estudo-secao" open={!resultado}>
         <summary>Registrar avaliação par a par</summary>
         <AvaliacaoEstudo id={codigo} criterios={criterios} alternativas={alternativas} />
       </details>}
 
       {resultado && primeiro && (
         <>
-          <div className="kpis">
-            <div className="kpi">
-              <span className="rot">{consistente && !empatou ? 'Alternativa recomendada' : 'Resultado'}</span>
-              <span className="v">{!consistente ? 'Ranking provisório' : empatou ? 'Empate na liderança' : alternativas[primeiro.indice]}</span>
-            </div>
-            <div className="kpi"><span className="rot">Consistência dos critérios</span><span className="v">{pct(Math.max(0, resultado.grupo.cr))}</span><span className="d muted">{consistente ? 'Comparações consistentes' : 'Revise as matrizes com razão acima de 10%'}</span></div>
-          </div>
-          <div className="grade">
-            <section className="painel">
-              <h3>Ranking das alternativas</h3>
-              <div className="rolagem"><table>
-                <thead><tr><th>Posição</th><th>Alternativa</th><th className="n">Pontuação</th></tr></thead>
-                <tbody>{resultado.sintese.ranking.map((r, i) => <tr key={r.indice}><td>{i + 1}</td><td>{alternativas[r.indice]}</td><td className="n">{pct(r.valor)}</td></tr>)}</tbody>
-              </table></div>
+          <div className="grade estudo-resultados">
+            <section className="painel" aria-labelledby="estudo-ranking">
+              <div className="estudo-texto">
+                <h3 id="estudo-ranking">Ranking das alternativas</h3>
+                <p className="muted">Pontuação obtida por cada opção nas comparações.</p>
+              </div>
+              <div className="estudo-destaque">
+                {recomendado ? <><span className="fonte">Alternativa recomendada</span><strong>{alternativas[primeiro.indice]}</strong></>
+                  : <strong>{consistente ? 'Empate na liderança' : 'Ranking provisório'}</strong>}
+              </div>
+              <ol className="estudo-pontuacoes" role="list">
+                {resultado.sintese.ranking.map((r, i) => (
+                  <li key={r.indice}>
+                    <span className="estudo-posicao">{i + 1}º</span>
+                    <span>{alternativas[r.indice]}</span>
+                    <strong className="num">{pct(r.valor)}</strong>
+                    <span className="estudo-medida" aria-hidden="true"><span style={{ width: `${r.valor * 100}%` }} /></span>
+                  </li>
+                ))}
+              </ol>
             </section>
-            <section className="painel">
-              <h3>Pesos dos critérios</h3>
-              <div className="rolagem"><table>
-                <thead><tr><th>Critério</th><th className="n">Peso</th></tr></thead>
-                <tbody>{nomes.map((c, i) => <tr key={c}><td>{c}</td><td className="n">{pct(resultado.grupo.pesos[i])}</td></tr>)}</tbody>
-              </table></div>
+            <section className="painel" aria-labelledby="estudo-pesos">
+              <div className="estudo-texto">
+                <h3 id="estudo-pesos">Pesos dos critérios</h3>
+                <p className="muted">Quanto maior o peso, maior a influência do critério na escolha.</p>
+              </div>
+              <dl className="estudo-pesos">
+                {nomes.map((nome, i) => ({ nome, peso: resultado.grupo.pesos[i] })).sort((a, b) => b.peso - a.peso).map(({ nome, peso }) => (
+                  <div key={nome}>
+                    <dt>{nome}</dt>
+                    <dd className="num">{pct(peso)}
+                      <span className="estudo-medida" aria-hidden="true"><span style={{ width: `${peso * 100}%` }} /></span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="estudo-consistencia estudo-texto">
+                <div className="entre">
+                  <strong>Consistência dos critérios</strong>
+                  <span className="num">{pct(Math.max(0, resultado.grupo.cr))}</span>
+                </div>
+                <p className="fonte">{consistente ? 'As comparações estão dentro do limite de 10%.' : 'Revise as matrizes com razão de consistência acima de 10%.'}</p>
+              </div>
             </section>
           </div>
           <Sensibilidade pesos={resultado.grupo.pesos} prioridades={resultado.prioridades} criterios={nomes} alternativas={alternativas} inicial={resultado.grupo.pesos.indexOf(Math.max(...resultado.grupo.pesos))} />
-          <details className="painel">
+          <details className="painel estudo-secao">
             <summary>Demonstrar cálculo AHP</summary>
             <p>Cada coluna é dividida pela sua soma. A média das linhas fornece as prioridades. Avaliações em grupo são combinadas por média geométrica dos julgamentos.</p>
             <h4>Critérios</h4>
