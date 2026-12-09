@@ -3,7 +3,8 @@ import { GraficoColunas } from '@/components/Graficos';
 import { NOME_GRUPO } from '@/lib/classificacao';
 import { cubo, DIMENSOES, empenhos, filtroDe, opcoes, periodo, PROXIMA, rotuloFiltro, serieMensal, total, type Dim, type Filtro } from '@/lib/consultas';
 import { brl, brlc, dataBR, meses, rotMes } from '@/lib/formato';
-import { ComoLer, Serve } from '@/components/ComoLer';
+import { FONTES_EMPENHO, rotuloFonte } from '@/lib/fontes';
+import { Cabecalho } from '@/components/Cabecalho';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -25,7 +26,7 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const lista = meses(f.de!, f.ate!);
   const [linhas, tot, serie, recentes, op] = await Promise.all([cubo(f, dim), total(f), serieMensal(f, lista), empenhos(f, 30), opcoes()]);
   const ativos = (['g', 'j', 'uo', 'sf', 'cat', 'cr', 'fo'] as const).filter((k) => f[k] !== undefined);
-  const chips = await Promise.all(ativos.map(async (k) => ({ k, rot: k === 'g' ? NOME_GRUPO[f.g as keyof typeof NOME_GRUPO] : k === 'fo' ? (f.fo === 'tce' ? 'TCE-RN (SIAI)' : 'Planilha importada') : await rotuloFiltro(k, f[k]!) })));
+  const chips = await Promise.all(ativos.map(async (k) => ({ k, rot: k === 'g' ? NOME_GRUPO[f.g as keyof typeof NOME_GRUPO] : k === 'fo' ? rotuloFonte(f.fo!) : await rotuloFiltro(k, f[k]!) })));
   const max = Math.max(...linhas.map((l) => l.valor), 1);
   const prox = PROXIMA[dim];
   const filtroDaDim = DIMENSOES[dim].filtro;
@@ -33,18 +34,24 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const mesesTodos = meses(per.inicio, per.fim);
   return (
     <>
-      <div className="cab"><h2>Despesas</h2><p className="muted">Valores empenhados de {rotMes(f.de!)} a {rotMes(f.ate!)}</p><Serve p="despesas" /></div>
+      <Cabecalho titulo="Despesas" descricao={`Explore os empenhos de ${rotMes(f.de!)} a ${rotMes(f.ate!)} por categoria, unidade ou credor.`} />
       <section className="painel" aria-label="Filtros">
         <form className="filtros" action="/despesas">
-          <label htmlFor="f-g">Grupo<select id="f-g" name="g" defaultValue={f.g ?? ''}><option value="">Todos</option>{Object.entries(NOME_GRUPO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label htmlFor="f-uo">Unidade<select id="f-uo" name="uo" defaultValue={f.uo ?? ''}><option value="">Todas</option>{op.uos.map((u) => <option key={u.id} value={u.id}>{u.nome} ({u.codigo})</option>)}</select></label>
-          <label htmlFor="f-cat">Categoria<select id="f-cat" name="cat" defaultValue={f.cat ?? ''}><option value="">Todas</option>{op.cats.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
-          <label htmlFor="f-sf">Subfunção<select id="f-sf" name="sf" defaultValue={f.sf ?? ''}><option value="">Todas</option>{op.sfs.map((s) => <option key={s.codigo} value={s.codigo}>{s.nome} ({s.codigo})</option>)}</select></label>
-          <label htmlFor="f-cr">Credor<select id="f-cr" name="cr" defaultValue={f.cr ?? ''}><option value="">Todos</option>{op.creds.map((c) => <option key={c.id} value={c.id}>{c.rotulo}</option>)}</select></label>
-          <label htmlFor="f-fo">Fonte<select id="f-fo" name="fo" defaultValue={f.fo ?? ''}><option value="">Todas</option><option value="tce">TCE-RN (SIAI)</option><option value="planilha">Planilha importada</option></select></label>
           <label htmlFor="f-de">De<select id="f-de" name="de" defaultValue={f.de}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
           <label htmlFor="f-ate">Até<select id="f-ate" name="ate" defaultValue={f.ate}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
+          <label htmlFor="f-cat">Categoria<select id="f-cat" name="cat" defaultValue={f.cat ?? ''}><option value="">Todas</option>{op.cats.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+          <label htmlFor="f-uo">Unidade<select id="f-uo" name="uo" defaultValue={f.uo ?? ''}><option value="">Todas</option>{op.uos.map((u) => <option key={u.id} value={u.id}>{u.nome} ({u.codigo})</option>)}</select></label>
+          <label htmlFor="f-cr">Credor<select id="f-cr" name="cr" defaultValue={f.cr ?? ''}><option value="">Todos</option>{op.creds.map((c) => <option key={c.id} value={c.id}>{c.rotulo}</option>)}</select></label>
           <label htmlFor="f-dim">Agrupar por<select id="f-dim" name="dim" defaultValue={dim}>{DIMS_GRUPO.map((d) => <option key={d} value={d}>{DIMENSOES[d].nome}</option>)}</select></label>
+          <details className="filtros-avancados" open={!!(f.g || f.sf || f.fo || f.j)}>
+            <summary>Filtros avançados</summary>
+            <div className="filtros">
+              <label>Órgão<select name="j" defaultValue={f.j ?? ''}><option value="">Todos</option>{op.jur.map((j) => <option key={j.id} value={j.id}>{j.nome}</option>)}</select></label>
+              <label htmlFor="f-g">Grupo<select id="f-g" name="g" defaultValue={f.g ?? ''}><option value="">Todos</option>{Object.entries(NOME_GRUPO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+              <label htmlFor="f-sf">Subfunção<select id="f-sf" name="sf" defaultValue={f.sf ?? ''}><option value="">Todas</option>{op.sfs.map((s) => <option key={s.codigo} value={s.codigo}>{s.nome} ({s.codigo})</option>)}</select></label>
+              <label htmlFor="f-fo">Fonte<select id="f-fo" name="fo" defaultValue={f.fo ?? ''}><option value="">Todas</option>{Object.entries(FONTES_EMPENHO).map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}</select></label>
+            </div>
+          </details>
           <div className="botoes"><button className="bt pri" type="submit">Aplicar</button><Link className="bt" href="/despesas">Limpar</Link><a className="bt" href={url(f, dim).replace('/despesas?', '/despesas/exportar?')}>Exportar CSV</a></div>
         </form>
         {chips.length > 0 && (
@@ -55,11 +62,11 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
       </section>
       <div className="grade">
         <section className="painel" aria-labelledby="h-grupo">
-          <div className="entre"><h3 id="h-grupo">Por {DIMENSOES[dim].nome.toLowerCase()}</h3><span className="num">{brlc(tot.valor)}</span></div>
+          <div className="entre"><h3 id="h-grupo">Por {DIMENSOES[dim].nome.toLowerCase()}</h3><span className="num">{brl(tot.valor)}</span></div>
           {linhas.length === 0 ? <p className="vazio">Nenhum empenho nesta seleção.</p> : (
             <div className="hbarras">
               {linhas.slice(0, 15).map((l) => {
-                const conteudo = (<><span className="r">{rot(l)}</span><span className="trilho"><i style={{ width: `${((l.valor / max) * 100).toFixed(1)}%` }} /></span><span className="num">{brlc(l.valor)}</span></>);
+                const conteudo = (<><span className="r">{rot(l)}</span><span className="trilho"><i style={{ width: `${((Math.max(0, l.valor) / max) * 100).toFixed(1)}%` }} /></span><span className="num">{brlc(l.valor)}</span></>);
                 const dica = `${rot(l)}\n${brl(l.valor)}\n${l.qtd} empenhos`;
                 return filtroDaDim && prox
                   ? <Link key={l.chave} className="hb" href={url({ ...f, [filtroDaDim]: l.chave }, prox)} data-dica={dica} title={`Detalhar ${rot(l)}`}>{conteudo}</Link>
@@ -78,14 +85,13 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
       <section className="painel" aria-labelledby="h-emp">
         <div className="entre"><h3 id="h-emp">Empenhos</h3><span className="muted peq">{recentes.length} mais recentes de {tot.qtd.toLocaleString('pt-BR')}</span></div>
         <div className="rolagem"><table>
-          <thead><tr><th>Data</th><th>Empenho</th><th>Fonte</th><th>Credor</th><th>Unidade</th><th>Categoria</th><th>Justificativa</th><th className="n">Valor</th><th className="n">Pago</th></tr></thead>
+          <thead><tr><th>Data</th><th>Empenho</th><th>Credor</th><th>Unidade</th><th>Categoria</th><th className="n">Empenhado</th></tr></thead>
           <tbody>{recentes.map((e) => (
-            <tr key={e.id}><td className="n">{dataBR(e.data)}</td><td className="mono">{e.numero}</td><td>{e.fonte === 'tce' ? 'TCE-RN' : <span className="badge warn">Planilha</span>}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="peq">{e.tipo === 'PF' ? <span className="muted">Omitida: credor pessoa física</span> : e.justificativa.slice(0, 140)}</td><td className="n">{brl(Number(e.valor))}</td><td className="n" data-dica={e.valorPago != null ? `Liquidado: ${brl(Number(e.valorLiquidado))}\nPago: ${brl(Number(e.valorPago))}` : 'Não consultado (só os maiores empenhos são consultados)'}>{e.valorPago != null ? brlc(Number(e.valorPago)) : ''}</td></tr>
+            <tr key={e.id} data-dica={rotuloFonte(e.fonte)}><td>{dataBR(e.data)}</td><td className="mono">{e.numero}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="n">{brl(Number(e.valor))}</td></tr>
           ))}</tbody>
         </table></div>
-        <p className="fonte">Fontes: TCE-RN, Anexo 14 do SIAI (empenhos), e planilhas importadas pela Prefeitura, indicadas na coluna Fonte. Valores empenhados, não necessariamente pagos. CPF de pessoa física aparece mascarado na origem, e a justificativa desses empenhos não é exibida, porque pode conter dados pessoais.</p>
+        <p className="fonte">A exportação inclui a fonte e a subfunção de cada empenho. Os documentos de pessoas físicas aparecem mascarados.</p>
       </section>
-      <ComoLer p="despesas" />
     </>
   );
 }
