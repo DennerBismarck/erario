@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div><b>Erário</b><span>Sistema de Apoio à Decisão</span></div>
             </div>
             <span className="aviso">{LOCAL} · UFRN/CERES</span>
-            {s && <form action={sair} className="lin peq muted"><span>{s.nome}, {NOME_PERFIL[s.perfil].toLowerCase()}</span><button className="bt" type="submit">Sair</button></form>}
+            {s && <form action={sair} className="sessao lin peq muted"><span>{s.nome}, {NOME_PERFIL[s.perfil].toLowerCase()}</span><button className="bt" type="submit">Sair</button></form>}
             {s && <Menu />}
           </div>
         </header>
