@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { GraficoColunas } from '@/components/Graficos';
+import { GraficoPizza } from '@/components/GraficoPizza';
 import { NOME_GRUPO } from '@/lib/classificacao';
 import { cubo, DIMENSOES, empenhos, filtroDe, opcoes, periodo, PROXIMA, rotuloFiltro, serieMensal, total, type Dim, type Filtro } from '@/lib/consultas';
-import { brl, brlc, dataBR, meses, rotMes } from '@/lib/formato';
+import { brl, dataBR, meses, rotMes } from '@/lib/formato';
 import { FONTES_EMPENHO, FONTE_PORTAL, rotuloFonte } from '@/lib/fontes';
 import { Cabecalho } from '@/components/Cabecalho';
 import { CargaOficial } from '@/components/CargaOficial';
@@ -37,7 +38,6 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const [linhas, tot, serie, recentes, op] = await Promise.all([cubo(f, dim), total(f), serieMensal(f, lista), empenhos(f, 30), opcoes()]);
   const ativos = (['g', 'j', 'uo', 'sf', 'cat', 'cr', 'fo'] as const).filter((k) => f[k] !== undefined);
   const chips = await Promise.all(ativos.map(async (k) => ({ k, rot: k === 'g' ? NOME_GRUPO[f.g as keyof typeof NOME_GRUPO] : k === 'fo' ? rotuloFonte(f.fo!) : await rotuloFiltro(k, f[k]!) })));
-  const max = Math.max(...linhas.map((l) => l.valor), 1);
   const prox = PROXIMA[dim];
   const filtroDaDim = DIMENSOES[dim].filtro;
   const rot = (l: { chave: string; rotulo: string }) => (dim === 'fonte' ? l.rotulo : dim === 'grupo' ? NOME_GRUPO[l.chave as keyof typeof NOME_GRUPO] : dim === 'mes' ? rotMes(l.chave) : l.rotulo);
@@ -83,18 +83,12 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
       <div className="grade">
         <section className="painel" aria-labelledby="h-grupo">
           <div className="entre"><h3 id="h-grupo">Por {DIMENSOES[dim].nome.toLowerCase()}</h3><span className="num">{brl(tot.valor)}</span></div>
-          {linhas.length === 0 ? <p className="vazio">Nenhum empenho nesta seleção.</p> : (
-            <div className="hbarras">
-              {linhas.slice(0, 15).map((l) => {
-                const conteudo = (<><span className="r">{rot(l)}</span><span className="trilho"><i style={{ width: `${((Math.max(0, l.valor) / max) * 100).toFixed(1)}%` }} /></span><span className="num">{brlc(l.valor)}</span></>);
-                const dica = `${rot(l)}\n${brl(l.valor)}\n${l.qtd} empenhos`;
-                return filtroDaDim && prox
-                  ? <a key={l.chave} className="hb" href={url({ ...f, [filtroDaDim]: l.chave }, prox)} data-dica={dica} title={`Detalhar ${rot(l)}`}>{conteudo}</a>
-                  : <div key={l.chave} className="hb" data-dica={dica}>{conteudo}</div>;
-              })}
-            </div>
-          )}
-          {linhas.length > 15 && <p className="muted peq">Outros {linhas.length - 15} itens somam {brlc(linhas.slice(15).reduce((s, l) => s + l.valor, 0))}.</p>}
+          <GraficoPizza rotulo={`Distribuição das despesas por ${DIMENSOES[dim].nome.toLowerCase()}`} limite={15} rotuloDemais="Demais itens"
+            itens={linhas.map((l) => ({
+              ...l,
+              rotulo: rot(l),
+              href: filtroDaDim && prox ? url({ ...f, [filtroDaDim]: l.chave }, prox) : undefined,
+            }))} />
         </section>
         <section className="painel" aria-labelledby="h-mm">
           <h3 id="h-mm">Mês a mês (R$)</h3>

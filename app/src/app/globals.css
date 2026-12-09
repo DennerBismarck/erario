@@ -90,13 +90,17 @@ a.bt { text-decoration: none; }
 select, input:not([type="range"]), textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; max-width: 100%; min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 99px; background: var(--accent-soft); font-size: .85rem; }
 
-/* Barras horizontais (HTML) */
-.hbarras { display: grid; gap: 4px; }
-.hb { display: grid; grid-template-columns: minmax(0, 45%) minmax(12px, 1fr) auto; gap: 12px; align-items: center; padding: 6px 8px; border-radius: 6px; border: 0; background: transparent; text-align: left; width: 100%; }
-.hb .r { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trilho { display: block; position: relative; height: 14px; border-radius: 0 4px 4px 0; background: var(--surface-2); }
-.trilho i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--s1); }
-.hb .num { text-align: right; }
+/* Gráficos de pizza */
+.grafico-pizza { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.grafico-pizza svg { display: block; flex: 0 1 186px; width: min(100%, 186px); height: auto; margin: 4px auto; }
+.grafico-pizza path { stroke: var(--surface); stroke-width: 1; }
+.pizza-legenda { flex: 1 1 230px; min-width: 0; display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.pizza-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 5px 6px; border-radius: 6px; color: inherit; font-size: .85rem; text-decoration: none; }
+.pizza-item .ponto { margin-top: .38em; }
+.pizza-item > span:nth-child(2) { overflow-wrap: anywhere; }
+.pizza-item .num { text-align: right; white-space: nowrap; }
+.pizza-item small { display: block; color: var(--muted); }
+a.pizza-item:hover { background: var(--surface-2); }
 
 /* Gráficos SVG */
 .graf { width: 100%; }
@@ -129,8 +133,6 @@ footer.wrap { padding-block: 0 32px; font-size: .82rem; color: var(--muted); }
 /* Next: componentes adicionais */
 .graf .hit { fill: var(--fg); fill-opacity: 0; }
 .graf .hit:hover { fill-opacity: .06; }
-a.hb { text-decoration: none; color: inherit; }
-a.hb:hover { background: var(--surface-2); }
 .fonte { font-size: .82rem; color: var(--muted); }
 .botoes { display: flex; gap: 8px; align-items: end; }
 .vazio { padding: 24px; text-align: center; color: var(--muted); }
@@ -163,6 +165,4 @@ caption { text-align: left; padding: 8px 0; }
   .topo .wrap { gap: 8px 12px; }
   .menu a { padding: 7px 8px; font-size: .85rem; }
   .painel { padding: 14px; }
-  .hb { gap: 6px; padding-inline: 0; }
-  .hb .num { font-size: .82rem; }
 }

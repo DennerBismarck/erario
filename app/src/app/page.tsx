@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { Cabecalho } from '@/components/Cabecalho';
 import { GraficoLinhas, Legenda } from '@/components/Graficos';
+import { GraficoPizza } from '@/components/GraficoPizza';
 import { contarAlertasAbertos } from '@/lib/alertas';
 import { cubo, periodo, serieMensal, total } from '@/lib/consultas';
-import { brl, brlc, MES, rotMesLongo, sinal } from '@/lib/formato';
+import { brlc, MES, rotMesLongo, sinal } from '@/lib/formato';
 import { LOCAL } from '@/lib/municipio';
 
 export default async function Painel() {
@@ -51,13 +52,8 @@ export default async function Painel() {
           </section>
           <section className="painel">
             <div className="entre"><h3>Maiores categorias</h3><Link href="/despesas?dim=categoria">Ver despesas</Link></div>
-            <div className="hbarras">{categorias.slice(0, 7).map((c) => (
-              <Link className="hb" key={c.chave} href={`/despesas?cat=${encodeURIComponent(c.chave)}&dim=credor`} data-dica={brl(c.valor)}>
-                <span className="r">{c.rotulo}</span>
-                <span className="trilho"><i style={{ width: `${Math.max(0, c.valor) / Math.max(categorias[0].valor, 1) * 100}%` }} /></span>
-                <span className="num">{brlc(c.valor)}</span>
-              </Link>
-            ))}</div>
+            <GraficoPizza rotulo="Distribuição das despesas por categoria" limite={7} rotuloDemais="Demais categorias"
+              itens={categorias.map((c) => ({ ...c, href: `/despesas?cat=${encodeURIComponent(c.chave)}&dim=credor` }))} />
           </section>
         </div>
         <p className="fonte">Dados de {rotMesLongo(per.inicio)} a {rotMesLongo(per.fim)}. {fontes.map((f) => f.rotulo).join(' · ')}. O empenho representa um compromisso de gasto. A cobertura depende dos registros publicados.</p>
