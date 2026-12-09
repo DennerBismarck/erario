@@ -65,7 +65,7 @@ async function calcular(): Promise<Calculo> {
       // mesmo mês: parcelas mensais de um contrato (31/07 e 01/08) não são duplicidade
       if (dias > 7 || l[i].valor < lim.duplicidade || l[i].numero === l[i - 1].numero || l[i].data.slice(0, 7) !== l[i - 1].data.slice(0, 7)) continue;
       const entreFontes = l[i].fonte !== l[i - 1].fonte;
-      alertas.push({ chave: `dup:${l[i - 1].j}:${l[i - 1].numero}:${l[i - 1].data}|${l[i].j}:${l[i].numero}:${l[i].data}`, tipo: 'duplicidade', mes: l[i].data.slice(0, 7), titulo: entreFontes ? 'Lançamento repetido entre fontes' : 'Possível duplicidade', unidade: l[i].unidade, categoria: l[i].categoria, credor: l[i].credor, impacto: l[i].valor, metodo: entreFontes ? 'Os dois registros vieram de fontes diferentes. Confira se correspondem ao mesmo empenho.' : 'Regra de auditoria: mesmo credor, valor e justificativa, no mesmo mês, em até 7 dias', itens: [item(l[i - 1]), item(l[i])], extra: { dias } });
+      alertas.push({ chave: `dup:${l[i - 1].j}:${l[i - 1].numero}:${l[i - 1].data}|${l[i].j}:${l[i].numero}:${l[i].data}`, tipo: 'duplicidade', mes: l[i].data.slice(0, 7), titulo: entreFontes ? 'Lançamento repetido entre fontes' : 'Possível duplicidade', unidade: l[i].unidade, categoria: l[i].categoria, credor: l[i].credor, impacto: l[i].valor, metodo: entreFontes ? 'Dois registros de fontes diferentes têm o mesmo credor, valor e justificativa. Confira se representam o mesmo empenho' : 'Regra de auditoria: mesmo credor, valor e justificativa, no mesmo mês, em até 7 dias', itens: [item(l[i - 1]), item(l[i])], extra: { dias } });
     }
   }
 
@@ -98,7 +98,7 @@ async function calcular(): Promise<Calculo> {
       const im = lista.indexOf(m);
       const r = ANALISE.foraDoPadrao(serie, im);
       if (!r || !r.acima || r.excesso < lim.mes || r.excesso < 0.2 * r.previsto) continue;
-      const doMes = l.filter((x) => x.data.startsWith(m)).sort((a, b) => b.valor - a.valor).slice(0, 8);
+      const doMes = l.filter((x) => !x.pf && x.data.startsWith(m)).sort((a, b) => b.valor - a.valor).slice(0, 8);
       alertas.push({ chave: `mes:${l[0].unidadeId}:${l[0].categoria}:${m}`, tipo: 'mes', mes: m, titulo: 'Mês acima do esperado', unidade: l[0].unidade, categoria: l[0].categoria, impacto: r.excesso, metodo: 'Séries temporais: tendência com fatores sazonais e limite Ŷ + 2·Se', itens: doMes.map(item), extra: { mes: m, real: r.real, previsto: r.previsto, limite: r.limiteSuperior, se: r.reg.se * r.fator, serie, meses: lista } });
     }
   }
@@ -106,9 +106,6 @@ async function calcular(): Promise<Calculo> {
   cache = { quando: Date.now(), alertas, limites: lim, lista, inicioModeloMes: lista[18] ?? null };
   return cache;
 }
-
-/** Invalida o cálculo (após importar ou desfazer uma planilha). */
-export function limparCacheAlertas() { cache = null; }
 
 export type OpcoesLista = {
   /** meses da janela (1 a 6, padrão 3) */

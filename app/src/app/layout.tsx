@@ -1,15 +1,11 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, IBM_Plex_Mono, Inter } from 'next/font/google';
 import { Dicas } from '@/components/Graficos';
-import Link from 'next/link';
 import { Menu } from '@/components/Menu';
-import { DISCIPLINA, EQUIPE } from '@/lib/equipe';
-import { contarAlertasAbertos } from '@/lib/alertas';
+import { DISCIPLINA } from '@/lib/equipe';
 import { NOME_PERFIL, sessao } from '@/lib/auth';
 import { sair } from './login/acoes';
-import { periodo } from '@/lib/consultas';
-import { rotMes } from '@/lib/formato';
-import { LOCAL, MUNICIPIO } from '@/lib/municipio';
+import { LOCAL } from '@/lib/municipio';
 import './globals.css';
 
 const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600'], variable: '--f-display' });
@@ -24,7 +20,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [alertas, p, s] = await Promise.all([contarAlertasAbertos(), periodo(), sessao()]);
+  const s = await sessao();
   return (
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable} ${mono.variable}`}>
       <body>
@@ -32,18 +28,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="wrap">
             <div className="marca">
               <span className="selo-marca" aria-hidden="true">E</span>
-              <div><b>Erário</b><span>{LOCAL}, dados de {rotMes(p.inicio)} a {rotMes(p.fim)}</span></div>
+              <div><b>Erário</b><span>Sistema de Apoio à Decisão</span></div>
             </div>
-            <span className="aviso">Análise acadêmica de dados públicos não auditados</span>
+            <span className="aviso">{LOCAL} · UFRN/CERES</span>
             {s && <form action={sair} className="lin peq muted"><span>{s.nome}, {NOME_PERFIL[s.perfil].toLowerCase()}</span><button className="bt" type="submit">Sair</button></form>}
-            {s && <Menu alertas={alertas} perfil={s.perfil} />}
+            {s && <Menu />}
           </div>
         </header>
         <main className="wrap">{children}</main>
         <Dicas />
         <footer className="wrap">
-          Protótipo acadêmico da disciplina {DISCIPLINA.codigo} {DISCIPLINA.nome} (UFRN/CERES), de {EQUIPE.map((p) => p.nome).join(' e ')}. Análise independente dos gastos de {MUNICIPIO.nome}. Os alertas indicam o que a equipe de controle pode conferir.
-          {s && <> <Link href="/sobre">Sobre e instruções de uso</Link> · <Link href="/contato">Contato da equipe</Link></>}
+          Projeto acadêmico · {DISCIPLINA.codigo} {DISCIPLINA.nome} · UFRN/CERES
         </footer>
       </body>
     </html>

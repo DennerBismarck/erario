@@ -69,18 +69,19 @@ export function GraficoColunas({ valores, rotulos, altura = 190, destaque = -1, 
   const [ref, W] = useLargura();
   const H = altura, m = { l: 56, r: 16, t: 12, b: 28 };
   const n = valores.length;
-  const ymax = teto(Math.max(...valores, ...marcas.map((x) => x.valor), 1));
+  const ymin = Math.min(0, ...valores);
+  const ymax = teto(Math.max(...valores, 1));
   const larg = (W - m.l - m.r) / Math.max(1, n);
   const X = (i: number) => m.l + i * larg;
-  const Y = (v: number) => H - m.b - (v / ymax) * (H - m.t - m.b);
+  const Y = (v: number) => H - m.b - ((v - ymin) / (ymax - ymin)) * (H - m.t - m.b);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotulo)}">`;
   for (let k = 0; k <= 4; k++) {
-    const v = (k * ymax) / 4;
+    const v = ymin + (k * (ymax - ymin)) / 4;
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${eixo(v)}</text>`;
   }
   const passo = passoRotulos(n, W - m.l - m.r);
   valores.forEach((v, i) => {
-    s += `<rect x="${X(i) + 1}" y="${Y(Math.max(0, v))}" width="${Math.max(1, larg - 2)}" height="${Math.max(0, Y(0) - Y(Math.max(0, v)))}" rx="2" fill="${i === destaque ? 'var(--bad)' : 'var(--s1)'}"/>`;
+    s += `<rect x="${X(i) + 1}" y="${Math.min(Y(0), Y(v))}" width="${Math.max(1, larg - 2)}" height="${Math.abs(Y(0) - Y(v))}" rx="2" fill="${i === destaque ? 'var(--bad)' : 'var(--s1)'}"/>`;
     if ((i % passo === 0 && n - 1 - i >= passo) || i === n - 1) s += `<text x="${X(i) + larg / 2}" y="${H - 8}" text-anchor="middle">${esc(rotulos[i])}</text>`;
     s += `<rect class="hit" x="${X(i)}" y="${m.t}" width="${larg}" height="${H - m.t - m.b}" data-dica="${esc(rotulos[i] + '\n' + brl(v))}"/>`;
   });

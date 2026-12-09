@@ -44,8 +44,15 @@ function onde(f: Filtro) {
 /** Lê o filtro dos parâmetros da URL. */
 export function filtroDe(sp: Record<string, string | string[] | undefined>): Filtro {
   const s = (k: string) => (typeof sp[k] === 'string' && sp[k] ? (sp[k] as string) : undefined);
-  const n = (k: string) => (s(k) ? Number(s(k)) : undefined);
-  return { j: n('j'), uo: n('uo'), sf: s('sf'), cat: s('cat'), cr: n('cr'), g: s('g'), de: s('de'), ate: s('ate'), fo: s('fo') };
+  const n = (k: string) => {
+    const valor = Number(s(k));
+    return Number.isSafeInteger(valor) && valor > 0 && valor <= 2147483647 ? valor : undefined;
+  };
+  const mes = (k: string) => {
+    const valor = s(k);
+    return valor && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(valor) ? valor : undefined;
+  };
+  return { j: n('j'), uo: n('uo'), sf: s('sf'), cat: s('cat'), cr: n('cr'), g: s('g'), de: mes('de'), ate: mes('ate'), fo: s('fo') };
 }
 
 export type Linha = { chave: string; rotulo: string; valor: number; qtd: number };
