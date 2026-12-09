@@ -56,7 +56,7 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
         </form>
         {chips.length > 0 && (
           <div className="lin">{chips.map(({ k, rot: r }) => (
-            <span key={k} className="chip">{ROT_FILTRO[k]}: {r}<Link href={url({ ...f, [k]: undefined }, dim)} aria-label={`Remover filtro ${ROT_FILTRO[k]}`} style={{ textDecoration: 'none', padding: '0 8px' }}>×</Link></span>
+            <span key={k} className="chip">{ROT_FILTRO[k]}: {r}<a href={url({ ...f, [k]: undefined }, dim)} aria-label={`Remover filtro ${ROT_FILTRO[k]}`} style={{ textDecoration: 'none', padding: '0 8px' }}>×</a></span>
           ))}</div>
         )}
       </section>
@@ -69,7 +69,7 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
                 const conteudo = (<><span className="r">{rot(l)}</span><span className="trilho"><i style={{ width: `${((Math.max(0, l.valor) / max) * 100).toFixed(1)}%` }} /></span><span className="num">{brlc(l.valor)}</span></>);
                 const dica = `${rot(l)}\n${brl(l.valor)}\n${l.qtd} empenhos`;
                 return filtroDaDim && prox
-                  ? <Link key={l.chave} className="hb" href={url({ ...f, [filtroDaDim]: l.chave }, prox)} data-dica={dica} title={`Detalhar ${rot(l)}`}>{conteudo}</Link>
+                  ? <a key={l.chave} className="hb" href={url({ ...f, [filtroDaDim]: l.chave }, prox)} data-dica={dica} title={`Detalhar ${rot(l)}`}>{conteudo}</a>
                   : <div key={l.chave} className="hb" data-dica={dica}>{conteudo}</div>;
               })}
             </div>
