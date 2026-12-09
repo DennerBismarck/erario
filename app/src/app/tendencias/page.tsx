@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { GraficoLinhas, Legenda } from '@/components/Graficos';
 import { cubo, filtroDe, periodo } from '@/lib/consultas';
 import { brlc, meses, pct, rotMes, rotMesLongo, sinal } from '@/lib/formato';
@@ -61,12 +62,13 @@ export default async function Tendencias({ searchParams }: { searchParams: SP })
               <p className="fonte">Estimativas baseadas no histórico. Use a faixa e o erro observado para avaliar o resultado.</p>
             </section>
           ) : <p className="painel vazio">O recorte ainda tem histórico insuficiente ou irregular para estimar os próximos meses.</p>}
-          <details className="painel"><summary>Como interpretar</summary>
-            <p>A tendência usa regressão sobre o acumulado móvel de 12 meses. Crescimento e redução exigem variação de pelo menos 5% ante os 12 meses anteriores e uma reta na mesma direção.</p>
-            <p>A projeção usa tendência e índices sazonais. A avaliação reserva os três últimos meses e exige ao menos 24 meses de treino, com movimento em 18 dos 24 mais recentes. A faixa mostra a dispersão estimada pelo modelo.</p>
-          </details>
         </>
       ) : <p className="painel vazio">Nenhum empenho encontrado para esse recorte.</p>}
+      <ComoInterpretar topicos={[
+        { titulo: 'Tendência', texto: 'Compara o acumulado dos últimos 12 meses com os 12 anteriores. Crescimento e redução exigem variação de pelo menos 5% e uma reta na mesma direção.' },
+        { titulo: 'Previsão e faixa estimada', texto: 'A linha tracejada projeta os próximos três meses com base na tendência e na sazonalidade. A faixa mostra a incerteza em torno da estimativa.' },
+        { titulo: 'Erro do teste retroativo', texto: 'Mede o erro percentual absoluto médio das previsões para os três últimos meses conhecidos. A projeção exige 24 meses de treino, com gastos em pelo menos 18 dos 24 mais recentes, além dos três meses de teste.' },
+      ]} />
     </>
   );
 }

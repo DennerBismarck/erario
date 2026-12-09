@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AvaliacaoEstudo } from '@/components/AvaliacaoEstudo';
 import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { Sensibilidade } from '@/components/Sensibilidade';
 import { sessao } from '@/lib/auth';
 import { carregarEstudo, carregarExemplo, type Analise } from '@/lib/estudos';
@@ -101,6 +102,11 @@ export default async function EstudoPage({ params }: { params: Promise<{ id: str
           </details>
         </>
       )}
+      <ComoInterpretar topicos={[
+        { titulo: 'Ranking e pesos', texto: 'A pontuação resume o desempenho da alternativa segundo as comparações registradas. Quanto maior o peso de um critério, maior sua influência sobre o ranking.' },
+        { titulo: 'Consistência', texto: 'A razão de consistência mostra se as comparações são coerentes entre si. Revise as matrizes que ultrapassarem 10% antes de usar o ranking como recomendação.' },
+        { titulo: 'Sensibilidade', texto: 'Altere o peso de um critério no gráfico. Se a liderança mudar com uma alteração pequena, a recomendação depende mais das prioridades escolhidas.' },
+      ]} />
     </>
   );
 }

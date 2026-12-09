@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { GraficoLinhas, Legenda } from '@/components/Graficos';
 import { GraficoPizza } from '@/components/GraficoPizza';
 import { contarAlertasAbertos } from '@/lib/alertas';
@@ -58,6 +59,11 @@ export default async function Painel() {
         </div>
         <p className="fonte">Dados de {rotMesLongo(per.inicio)} a {rotMesLongo(per.fim)}. {fontes.map((f) => f.rotulo).join(' · ')}. O empenho representa um compromisso de gasto. A cobertura depende dos registros publicados.</p>
       </>}
+      <ComoInterpretar topicos={[
+        { titulo: 'Total empenhado', texto: 'É o valor comprometido com as despesas do período. O pagamento é uma etapa posterior à emissão do empenho.' },
+        { titulo: 'Comparação com o ano anterior', texto: 'Os dois períodos cobrem os mesmos meses. O que mudou mostra as maiores diferenças em reais, inclusive quando uma categoria só tem despesa em um dos períodos.' },
+        { titulo: 'Gráficos e pontos de atenção', texto: 'A série mensal mostra quando os gastos variaram. A pizza mostra a participação das categorias. A lista de alertas destaca até três ocorrências recentes a conferir no período.' },
+      ]} />
     </>
   );
 }

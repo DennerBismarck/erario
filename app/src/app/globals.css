@@ -142,8 +142,8 @@ footer.wrap { padding-block: 0 32px; font-size: .82rem; color: var(--muted); }
 :root { --font-display: var(--f-display), 'Inter', system-ui, sans-serif; --font-body: var(--f-body), system-ui, -apple-system, sans-serif; --font-mono: var(--f-mono), ui-monospace, Menlo, monospace; }
 body { margin: 0; }
 
-.contatos { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-.contatos li { display: grid; gap: 2px; font-size: .95rem; }
+.contatos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.contatos li { display: grid; align-content: start; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; font-size: .95rem; overflow-wrap: anywhere; }
 .passos { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; max-width: 95ch; }
 .passos li::marker { font-weight: 600; color: var(--accent); }
 
@@ -163,6 +163,27 @@ caption { text-align: left; padding: 8px 0; }
 .resumo dt { font-weight: 600; }
 .resumo dd { margin: 2px 0 0; color: var(--muted); }
 .estudos-lista { padding-left: 1.25rem; }
+
+/* Apresentação e guia dos módulos */
+.sobre-apresentacao { background: linear-gradient(120deg, var(--accent-soft), var(--surface) 80%); }
+.sobre-apresentacao p { max-width: 75ch; }
+.guia-modulos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); gap: 12px; }
+.guia-modulo { display: grid; align-content: start; gap: 10px; min-width: 0; padding: clamp(12px, 2vw, 18px); border: 1px solid var(--line); border-radius: 10px; }
+.guia-modulo h4, .guia-atualizacao h4 { margin: 0; }
+.guia-modulo p, .guia-atualizacao p { color: var(--muted); }
+.guia-modulo .passos { gap: 6px; }
+.guia-atualizacao { display: grid; gap: 6px; padding: 12px 16px; background: var(--surface-2); border-radius: 8px; }
+#como-usar, #dados-e-metodos, #contato { scroll-margin-top: 16px; }
+
+/* Ajuda ao final da página */
+.interpretar { padding-block: 0; }
+.interpretar > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; list-style: none; }
+.interpretar > summary::-webkit-details-marker { display: none; }
+.interpretar > summary::after { content: ""; width: 8px; height: 8px; flex-shrink: 0; margin-right: 4px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.interpretar[open] > summary { margin: 0; border-bottom: 1px solid var(--line); }
+.interpretar[open] > summary::after { transform: rotate(225deg); }
+.interpretar > .resumo { padding-bottom: 16px; }
+.interpretar dd { max-width: 76ch; }
 
 @media (max-width: 640px) {
   .topo .wrap { gap: 10px 12px; }

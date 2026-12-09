@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { buscarAlerta, listarAlertas, type Alerta } from '@/lib/alertas';
 import { JANELAS, janelaDe, rotJanela } from '@/lib/janela';
 import { exigirPerfil, sessao } from '@/lib/auth';
@@ -70,7 +71,11 @@ export default async function Alertas({ searchParams }: { searchParams: SP }) {
           <Detalhe alerta={sel} podeConferir={s?.perfil === 'gestor' || s?.perfil === 'controle'} />
         </div>
       ) : <p className="painel vazio">Nenhum ponto de atenção {rotJanela(janela)}.</p>}
-      <p className="fonte">Os alertas indicam o que vale conferir. Sua apuração cabe à equipe de controle.</p>
+      <ComoInterpretar topicos={[
+        { titulo: 'Por que um alerta aparece', texto: 'Possíveis duplicidades indicam lançamentos semelhantes em datas próximas. Um empenho atípico fica acima do padrão histórico do credor. Um mês acima do esperado excede o limite estimado para o recorte.' },
+        { titulo: 'Valor em destaque', texto: 'O impacto ajuda a priorizar a conferência. Consulte o motivo e os empenhos relacionados para entender o cálculo em cada ocorrência.' },
+        { titulo: 'Conferência', texto: 'O alerta orienta a apuração. A conclusão depende da análise dos documentos e do contexto da despesa.' },
+      ]} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { sessao } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 
@@ -24,6 +25,10 @@ export default async function ApoioADecisao() {
           {estudos.map((e) => <li key={e.id}><Link href={`/apoio-a-decisao/${e.id}`}>{e.titulo}</Link><p className="muted">{e.objetivo}</p></li>)}
         </ul>
       </section>
+      <ComoInterpretar topicos={[
+        { titulo: 'Estudos e critérios', texto: 'Cada estudo compara alternativas para um problema definido. Os critérios representam o que importa para essa decisão.' },
+        { titulo: 'Leitura do resultado', texto: 'Abra um estudo para ver como as avaliações definem o peso dos critérios e a posição de cada alternativa. O exemplo de transporte escolar usa dados fictícios.' },
+      ]} />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { NovoEstudo } from '@/components/NovoEstudo';
 import { sessao } from '@/lib/auth';
 
@@ -12,6 +13,10 @@ export default async function NovoEstudoPage() {
       <Link href="/apoio-a-decisao">Voltar aos estudos</Link>
       <Cabecalho titulo="Novo estudo" descricao="Defina o problema, os critérios de decisão e as alternativas a comparar." />
       <NovoEstudo />
+      <ComoInterpretar topicos={[
+        { titulo: 'Critérios', texto: 'São os aspectos usados para julgar as opções, como custo e prazo. Os pesos são calculados a partir das comparações registradas depois de salvar o estudo.' },
+        { titulo: 'Alternativas', texto: 'São as opções que podem resolver o problema. Cada alternativa será comparada com as demais em cada critério.' },
+      ]} />
     </>
   );
 }

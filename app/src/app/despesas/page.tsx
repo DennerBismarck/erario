@@ -6,6 +6,7 @@ import { cubo, DIMENSOES, empenhos, filtroDe, opcoes, periodo, PROXIMA, rotuloFi
 import { brl, dataBR, meses, rotMes } from '@/lib/formato';
 import { FONTES_EMPENHO, FONTE_PORTAL, rotuloFonte } from '@/lib/fontes';
 import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { CargaOficial } from '@/components/CargaOficial';
 import { sessao } from '@/lib/auth';
 import { fonteDaBase, limiteCargaAtiva } from '@/lib/carga';
@@ -106,6 +107,11 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
         </table></div>
         <p className="fonte">A exportação inclui a fonte e a subfunção de cada empenho. Os documentos de pessoas físicas aparecem mascarados.</p>
       </section>
+      <ComoInterpretar topicos={[
+        { titulo: 'Total e agrupamento', texto: 'O total soma os empenhos que atendem aos filtros. Agrupar muda a forma de distribuir esse total por categoria, unidade, credor ou outra dimensão.' },
+        { titulo: 'Pizza e gráfico mensal', texto: 'As fatias mostram a participação de cada item nos valores positivos da seleção. A legenda identifica os itens e os ajustes negativos. O gráfico mensal mostra quando os valores foram empenhados.' },
+        { titulo: 'Empenhos e exportação', texto: 'A tabela mostra os lançamentos mais recentes do recorte. O CSV é gerado com os filtros aplicados e inclui a fonte e a subfunção de cada empenho.' },
+      ]} />
     </>
   );
 }
