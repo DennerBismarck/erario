@@ -7,7 +7,7 @@ import { exigirPerfil } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { lerJulgamentos, type Avaliacao, type Criterio } from '@/lib/estudos';
 
-export type Resposta = { erro?: string };
+export type Resposta = { erro?: string; salvo?: boolean };
 
 export async function criarEstudo(_: Resposta, form: FormData): Promise<Resposta> {
   await exigirPerfil(['gestor']);
@@ -64,5 +64,5 @@ export async function registrarAvaliacao(id: number, _: Resposta, form: FormData
   }
 
   revalidatePath(`/apoio-a-decisao/${id}`);
-  redirect(`/apoio-a-decisao/${id}`);
+  return { salvo: true };
 }

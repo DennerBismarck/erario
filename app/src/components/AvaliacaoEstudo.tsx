@@ -31,6 +31,7 @@ export function AvaliacaoEstudo({ id, criterios, alternativas }: { id: number; c
       <Pares itens={criterios.map((c) => c.nome)} prefixo="c" titulo="Importância dos critérios" />
       {criterios.map((c, i) => c.tipo === 'par' && <Pares key={c.nome} itens={alternativas} prefixo={`a${i}`} titulo={`Alternativas para ${c.nome}`} />)}
       {estado.erro && <p className="badge bad" role="alert">{estado.erro}</p>}
+      {estado.salvo && <p className="badge ok" role="status">Avaliação salva.</p>}
       <div><button type="submit" className="bt pri" disabled={pendente}>{pendente ? 'Calculando…' : 'Salvar avaliação e calcular'}</button></div>
     </form>
   );
