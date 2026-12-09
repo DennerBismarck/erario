@@ -8,7 +8,7 @@ const mediana = (v: number[]) => { const o = [...v].sort((a, b) => a - b); const
 export default async function Comparativo({ searchParams }: { searchParams: Promise<{ ano?: string; g?: string }> }) {
   const sp = await searchParams;
   const anos = (await prisma.comparativoMunicipal.findMany({ distinct: ['ano'], select: { ano: true }, orderBy: { ano: 'desc' } })).map((a) => a.ano);
-  if (!anos.length) return <div className="cab"><h2>Comparativo regional</h2><p className="vazio">Rode <span className="mono">npm run dados:comparativo</span> para carregar os municípios.</p></div>;
+  if (!anos.length) return <div className="cab"><h2>Comparativo regional</h2><p className="vazio">O comparativo depende de uma carga dos municípios da região pelo TCE-RN. Essa carga ainda está indisponível na base atual.</p></div>;
   const ano = anos.includes(Number(sp.ano)) ? Number(sp.ano) : anos[0];
   const grupo = sp.g === 'pessoal' ? 'pessoal' : 'fornecedores';
   const [regiao, ag] = await Promise.all([prisma.municipio.findMany({ orderBy: { nome: 'asc' } }), prisma.comparativoMunicipal.findMany({ where: { ano } })]);

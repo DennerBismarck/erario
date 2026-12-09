@@ -34,7 +34,7 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
         <form className="lin" action="/relatorio"><label htmlFor="r-mes" className="lin peq muted">Mês<select id="r-mes" name="mes" defaultValue={mes}>{todos.slice().reverse().map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label><button className="bt" type="submit">Gerar</button></form>
         <Imprimir />
       </div>
-      <div className="cab"><h2>Relatório de gastos de {rotMesLongo(mes)}</h2><p className="muted">{LOCAL}: {MUNICIPIO.orgaos}. Gerado em {new Date().toLocaleDateString('pt-BR')} a partir dos dados abertos do TCE-RN.</p><Serve p="relatorio" /></div>
+      <div className="cab"><h2>Relatório de gastos de {rotMesLongo(mes)}</h2><p className="muted">{LOCAL} · {MUNICIPIO.orgaos}. Gerado em {new Date().toLocaleDateString('pt-BR')} com os dados da base.</p><Serve p="relatorio" /></div>
       <div className="kpis">
         <div className="kpi"><span className="rot">Empenhado no mês</span><span className="v">{brlc(noMes.valor)}</span><span className="d muted">{noMesAnt.valor ? `${sinal(noMes.valor / noMesAnt.valor - 1)} sobre ${rotMes(mesAnt)}` : ''}</span></div>
         <div className="kpi"><span className="rot">Acumulado em {ano}</span><span className="v">{brlc(acum.valor)}</span><span className="d muted">{sinal(acum.valor / acumAnt.valor - 1)} sobre o mesmo período de {ano - 1}</span></div>
@@ -56,7 +56,7 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
           <div className="rolagem"><table><thead><tr><th>Ponto</th><th>Categoria</th><th>Credor</th><th className="n">Impacto</th></tr></thead>
             <tbody>{abertos.map((a) => <tr key={a.chave}><td><Link href={`/alertas?a=${encodeURIComponent(a.chave)}`}>{a.titulo}</Link></td><td>{a.categoria}</td><td className="peq">{a.credor ?? ''}</td><td className="n">{brlc(a.impacto)}</td></tr>)}</tbody></table></div>
         )}
-        <p className="fonte">Pontos de atenção são indícios para o controle interno conferir, não conclusões. Valores empenhados, não necessariamente pagos. Dados do SIAI não auditados.</p>
+        <p className="fonte">Os pontos de atenção orientam a conferência pelo controle interno. Os valores mostram os compromissos assumidos nos empenhos. Dados não auditados.</p>
       </section>
       <ComoLer p="relatorio" />
     </>

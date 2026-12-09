@@ -57,7 +57,7 @@ model Credor {
   dispensas   Dispensa[]
 }
 
-/// Fato: empenho (Anexo 14 do SIAI)
+/// Fato: empenho (TCE-RN, portal municipal ou planilha)
 model Empenho {
   id               Int                 @id @default(autoincrement())
   jurisdicionadoId Int
@@ -74,7 +74,7 @@ model Empenho {
   unidadeId        Int
   subfuncaoCodigo  String
   credorId         Int
-  fonte            String              @default("tce") // tce | planilha
+  fonte            String              @default("tce") // tce | portal | planilha
   valorLiquidado   Decimal?            @db.Decimal(16, 2) // consultado no Anexo 14 (liquidações) para os maiores empenhos
   valorPago        Decimal?            @db.Decimal(16, 2)
   pagamentoEm      DateTime?           // quando liquidado/pago foi consultado

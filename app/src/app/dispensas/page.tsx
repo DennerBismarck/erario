@@ -11,6 +11,7 @@ export default async function Dispensas() {
       FROM "Dispensa" d JOIN "Credor" c ON c.id = d."credorId" WHERE c.tipo = 'PJ' GROUP BY 1 ORDER BY 3 DESC LIMIT 10`,
     prisma.dispensa.findMany({ orderBy: [{ data: 'desc' }], take: 40, include: { credor: true } }),
   ]);
+  if (!porAno.length) return <div className="cab"><h2>Dispensas de licitação</h2><p className="vazio">Os termos de dispensa do TCE-RN (Anexo 38) ainda não estão disponíveis na base atual.</p></div>;
   const maxTipo = Number(porTipo[0]?._sum.valor ?? 1);
   return (
     <>

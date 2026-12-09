@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { limparCacheAlertas } from '@/lib/alertas';
 import { exigirPerfil } from '@/lib/auth';
+import { FONTE_PORTAL } from '@/lib/fontes';
 import { desfazer, gravar, previa } from '@/lib/importacao';
 
 async function lerForm(form: FormData) {
@@ -43,12 +44,14 @@ export async function importarArquivo(form: FormData): Promise<{ ok: boolean; ms
 }
 
 /** Dispara a atualização do ano corrente em segundo plano (mesmo script do agendamento diário). */
-export async function atualizarTce() {
+export async function atualizarDados() {
   await exigirPerfil(['gestor']);
   const { prisma } = await import('@/lib/db');
   if (await prisma.carga.findFirst({ where: { status: 'executando', inicio: { gt: new Date(Date.now() - 30 * 60e3) } } })) return;
   const { spawn } = await import('node:child_process');
-  spawn('npx', ['tsx', 'scripts/importar-tce.ts', '--atualizar'], { cwd: process.cwd(), detached: true, stdio: 'ignore' }).unref();
+  const usaPortal = await prisma.empenho.findFirst({ where: { fonte: FONTE_PORTAL }, select: { id: true } });
+  const comando = usaPortal ? 'dados:caico' : 'dados:atualizar';
+  spawn('npm', ['run', comando], { cwd: process.cwd(), detached: true, stdio: 'ignore' }).unref();
   revalidatePath('/importar');
 }
 

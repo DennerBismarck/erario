@@ -1,14 +1,16 @@
 import { Importador } from '@/components/Importador';
 import { prisma } from '@/lib/db';
+import { FONTE_PORTAL, PORTAL_CAICO } from '@/lib/fontes';
 import { brlc } from '@/lib/formato';
-import { atualizarTce, desfazerLote } from './acoes';
+import { atualizarDados, desfazerLote } from './acoes';
 import { ComoLer, Serve } from '@/components/ComoLer';
 
 export default async function Importar() {
-  const [jur, lotes, cargas] = await Promise.all([
+  const [jur, lotes, cargas, usaPortal] = await Promise.all([
     prisma.jurisdicionado.findMany({ orderBy: { id: 'asc' } }),
     prisma.loteImportacao.findMany({ orderBy: { id: 'desc' } }),
     prisma.carga.findMany({ orderBy: { id: 'desc' }, take: 5 }),
+    prisma.empenho.findFirst({ where: { fonte: FONTE_PORTAL }, select: { id: true } }),
   ]);
   const nomeJur = new Map(jur.map((j) => [j.id, j.nome]));
   return (
@@ -19,13 +21,13 @@ export default async function Importar() {
         <p className="peq muted">Colunas obrigatórias: data e valor. As demais (número, CNPJ ou CPF, credor, unidade, justificativa, categoria, subfunção, processo) são reconhecidas pelo nome. CPF é guardado só mascarado, e o arquivo enviado não fica salvo.</p>
         <Importador orgaos={jur.map((j) => ({ id: j.id, nome: j.nome }))} />
       </section>
-      <section className="painel" aria-labelledby="h-tce">
-        <div className="entre"><h3 id="h-tce">Dados do TCE-RN</h3><form action={atualizarTce}><button className="bt" type="submit" disabled={cargas[0]?.status === 'executando'}>{cargas[0]?.status === 'executando' ? 'Atualizando...' : 'Atualizar agora'}</button></form></div>
+      <section className="painel" aria-labelledby="h-cargas">
+        <div className="entre"><h3 id="h-cargas">Dados do {usaPortal ? PORTAL_CAICO : 'TCE-RN'}</h3><form action={atualizarDados}><button className="bt" type="submit" disabled={cargas[0]?.status === 'executando'}>{cargas[0]?.status === 'executando' ? 'Atualizando...' : 'Atualizar agora'}</button></form></div>
         {cargas.length === 0 ? <p className="muted peq">Nenhuma carga registrada ainda.</p> : (
           <div className="rolagem"><table><thead><tr><th>Início</th><th>Situação</th><th>Resumo</th></tr></thead>
             <tbody>{cargas.map((c) => <tr key={c.id}><td>{c.inicio.toLocaleString('pt-BR')}</td><td><span className={`badge ${c.status === 'concluida' ? 'ok' : c.status === 'erro' ? 'bad' : 'warn'}`}>{c.status === 'concluida' ? 'Concluída' : c.status === 'erro' ? 'Erro' : 'Executando'}</span></td><td className="peq">{c.resumo}</td></tr>)}</tbody></table></div>
         )}
-        <p className="fonte">Para atualizar todo dia às 6h, agende no servidor: <span className="mono">0 6 * * * cd {'<pasta do app>'} &amp;&amp; npm run dados:atualizar</span>. Só o ano corrente é baixado de novo; planilhas e conferências são preservadas.</p>
+        <p className="fonte">{usaPortal ? 'A atualização do portal cobre o período desde 2024 até o último mês encerrado.' : 'A atualização do TCE-RN baixa de novo o ano corrente.'} Planilhas e conferências são preservadas.</p>
       </section>
       <section className="painel" aria-labelledby="h-lotes">
         <h3 id="h-lotes">Lotes importados</h3>

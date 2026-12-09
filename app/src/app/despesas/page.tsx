@@ -3,6 +3,7 @@ import { GraficoColunas } from '@/components/Graficos';
 import { NOME_GRUPO } from '@/lib/classificacao';
 import { cubo, DIMENSOES, empenhos, filtroDe, opcoes, periodo, PROXIMA, rotuloFiltro, serieMensal, total, type Dim, type Filtro } from '@/lib/consultas';
 import { brl, brlc, dataBR, meses, rotMes } from '@/lib/formato';
+import { FONTES_EMPENHO, rotuloFonte } from '@/lib/fontes';
 import { ComoLer, Serve } from '@/components/ComoLer';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -25,7 +26,7 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const lista = meses(f.de!, f.ate!);
   const [linhas, tot, serie, recentes, op] = await Promise.all([cubo(f, dim), total(f), serieMensal(f, lista), empenhos(f, 30), opcoes()]);
   const ativos = (['g', 'j', 'uo', 'sf', 'cat', 'cr', 'fo'] as const).filter((k) => f[k] !== undefined);
-  const chips = await Promise.all(ativos.map(async (k) => ({ k, rot: k === 'g' ? NOME_GRUPO[f.g as keyof typeof NOME_GRUPO] : k === 'fo' ? (f.fo === 'tce' ? 'TCE-RN (SIAI)' : 'Planilha importada') : await rotuloFiltro(k, f[k]!) })));
+  const chips = await Promise.all(ativos.map(async (k) => ({ k, rot: k === 'g' ? NOME_GRUPO[f.g as keyof typeof NOME_GRUPO] : k === 'fo' ? rotuloFonte(f.fo!) : await rotuloFiltro(k, f[k]!) })));
   const max = Math.max(...linhas.map((l) => l.valor), 1);
   const prox = PROXIMA[dim];
   const filtroDaDim = DIMENSOES[dim].filtro;
@@ -41,7 +42,7 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
           <label htmlFor="f-cat">Categoria<select id="f-cat" name="cat" defaultValue={f.cat ?? ''}><option value="">Todas</option>{op.cats.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
           <label htmlFor="f-sf">Subfunção<select id="f-sf" name="sf" defaultValue={f.sf ?? ''}><option value="">Todas</option>{op.sfs.map((s) => <option key={s.codigo} value={s.codigo}>{s.nome} ({s.codigo})</option>)}</select></label>
           <label htmlFor="f-cr">Credor<select id="f-cr" name="cr" defaultValue={f.cr ?? ''}><option value="">Todos</option>{op.creds.map((c) => <option key={c.id} value={c.id}>{c.rotulo}</option>)}</select></label>
-          <label htmlFor="f-fo">Fonte<select id="f-fo" name="fo" defaultValue={f.fo ?? ''}><option value="">Todas</option><option value="tce">TCE-RN (SIAI)</option><option value="planilha">Planilha importada</option></select></label>
+          <label htmlFor="f-fo">Fonte<select id="f-fo" name="fo" defaultValue={f.fo ?? ''}><option value="">Todas</option>{Object.entries(FONTES_EMPENHO).map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}</select></label>
           <label htmlFor="f-de">De<select id="f-de" name="de" defaultValue={f.de}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
           <label htmlFor="f-ate">Até<select id="f-ate" name="ate" defaultValue={f.ate}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
           <label htmlFor="f-dim">Agrupar por<select id="f-dim" name="dim" defaultValue={dim}>{DIMS_GRUPO.map((d) => <option key={d} value={d}>{DIMENSOES[d].nome}</option>)}</select></label>
@@ -80,10 +81,10 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
         <div className="rolagem"><table>
           <thead><tr><th>Data</th><th>Empenho</th><th>Fonte</th><th>Credor</th><th>Unidade</th><th>Categoria</th><th>Justificativa</th><th className="n">Valor</th><th className="n">Pago</th></tr></thead>
           <tbody>{recentes.map((e) => (
-            <tr key={e.id}><td className="n">{dataBR(e.data)}</td><td className="mono">{e.numero}</td><td>{e.fonte === 'tce' ? 'TCE-RN' : <span className="badge warn">Planilha</span>}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="peq">{e.tipo === 'PF' ? <span className="muted">Omitida: credor pessoa física</span> : e.justificativa.slice(0, 140)}</td><td className="n">{brl(Number(e.valor))}</td><td className="n" data-dica={e.valorPago != null ? `Liquidado: ${brl(Number(e.valorLiquidado))}\nPago: ${brl(Number(e.valorPago))}` : 'Não consultado (só os maiores empenhos são consultados)'}>{e.valorPago != null ? brlc(Number(e.valorPago)) : ''}</td></tr>
+            <tr key={e.id}><td className="n">{dataBR(e.data)}</td><td className="mono">{e.numero}</td><td>{e.fonte === 'planilha' ? <span className="badge warn">Planilha</span> : rotuloFonte(e.fonte)}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="peq">{e.tipo === 'PF' ? <span className="muted">Omitida: credor pessoa física</span> : e.justificativa.slice(0, 140)}</td><td className="n">{brl(Number(e.valor))}</td><td className="n" data-dica={e.valorPago != null ? `Liquidado: ${brl(Number(e.valorLiquidado))}\nPago: ${brl(Number(e.valorPago))}` : 'Pagamento não disponível para este empenho'}>{e.valorPago != null ? brlc(Number(e.valorPago)) : ''}</td></tr>
           ))}</tbody>
         </table></div>
-        <p className="fonte">Fontes: TCE-RN, Anexo 14 do SIAI (empenhos), e planilhas importadas pela Prefeitura, indicadas na coluna Fonte. Valores empenhados, não necessariamente pagos. CPF de pessoa física aparece mascarado na origem, e a justificativa desses empenhos não é exibida, porque pode conter dados pessoais.</p>
+        <p className="fonte">A coluna Fonte identifica o portal, o TCE-RN ou a planilha de origem. O valor empenhado é o compromisso assumido. A coluna Pago mostra os pagamentos registrados. O CPF aparece mascarado e a justificativa de empenhos de pessoas físicas é omitida.</p>
       </section>
       <ComoLer p="despesas" />
     </>

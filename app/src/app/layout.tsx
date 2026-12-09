@@ -18,7 +18,7 @@ const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variabl
 
 export const metadata: Metadata = {
   title: 'Erário',
-  description: `Apoio à decisão sobre os gastos públicos de ${LOCAL} com dados abertos do TCE-RN`,
+  description: `Apoio à decisão sobre os gastos públicos de ${LOCAL} com dados abertos`,
 };
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <span className="selo-marca" aria-hidden="true">E</span>
               <div><b>Erário</b><span>{LOCAL}, dados de {rotMes(p.inicio)} a {rotMes(p.fim)}</span></div>
             </div>
-            <span className="aviso">Análise acadêmica de dados públicos do TCE-RN, não auditados</span>
+            <span className="aviso">Análise acadêmica de dados públicos não auditados</span>
             {s && <form action={sair} className="lin peq muted"><span>{s.nome}, {NOME_PERFIL[s.perfil].toLowerCase()}</span><button className="bt" type="submit">Sair</button></form>}
             {s && <Menu alertas={alertas} perfil={s.perfil} />}
           </div>
@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="wrap">{children}</main>
         <Dicas />
         <footer className="wrap">
-          Protótipo acadêmico da disciplina {DISCIPLINA.codigo} {DISCIPLINA.nome} (UFRN/CERES), de {EQUIPE.map((p) => p.nome).join(' e ')}. Fonte: API de Dados Abertos do TCE-RN (SIAI). Não é um sistema oficial da Prefeitura de {MUNICIPIO.nome}. Alertas são pontos de atenção para conferência, não conclusões.
+          Protótipo acadêmico da disciplina {DISCIPLINA.codigo} {DISCIPLINA.nome} (UFRN/CERES), de {EQUIPE.map((p) => p.nome).join(' e ')}. Análise independente dos gastos de {MUNICIPIO.nome}. Os alertas indicam o que a equipe de controle pode conferir.
           {s && <> <Link href="/sobre">Sobre e instruções de uso</Link> · <Link href="/contato">Contato da equipe</Link></>}
         </footer>
       </body>

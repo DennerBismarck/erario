@@ -10,6 +10,7 @@ Aplicação Next.js do Erário. A descrição do projeto, as funcionalidades e o
 | `npm run dev` | servidor de desenvolvimento em http://localhost:3000 |
 | `npm run build` e `npm start` | versão de produção |
 | `npm test` | testes automáticos (AHP, regressão, projeção, classificação, importação, login) |
+| `npm run dados:caico` | carga do portal de Caicó desde 2024 até o último mês encerrado |
 | `npm run dados:importar` | carga do TCE-RN: empenhos, balanço, dispensas e nomes de credores (cache em `dados/brutos/`) |
 | `npm run dados:atualizar` | baixa de novo só o ano corrente (para agendar no cron) |
 | `npm run dados:enriquecer` | carga com consulta pública da razão social dos CNPJs sem nome |
@@ -24,6 +25,10 @@ O `.env` (copie de `.env.example`) precisa de `DATABASE_URL` e de `ERARIO_SEGRED
 
 ## Decisões sobre os dados reais
 
+- O portal de Caicó fornece empenhos, unidades orçamentárias e movimentos de execução. A carga calcula o empenhado
+  a partir da emissão, dos reforços e das anulações. Liquidado e pago são os movimentos do próprio exercício. O
+  painel usa a despesa orçamentária do portal para o exercício anterior. Os arquivos brutos desse portal ficam em
+  memória durante a carga. O CPF é mascarado e a base não guarda nome nem justificativa de pessoa física dessa fonte.
 - O Anexo 14 não traz a natureza da despesa por empenho: a **subfunção oficial** (Portaria MOG 42/1999)
   é a dimensão de governo e a **categoria** vem de regras de palavras-chave na justificativa (`src/lib/classificacao.ts`).
 - **Privacidade:** o TCE-RN publica CPF mascarado; o Erário guarda só máscara e hash, não exibe a justificativa

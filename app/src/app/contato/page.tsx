@@ -27,7 +27,7 @@ export default function Contato() {
           </dl>
         </section>
       </div>
-      <p className="fonte">O Erário é um protótipo acadêmico e não é um sistema oficial da Prefeitura. Os dados vêm da API de Dados Abertos do TCE-RN e não são auditados.</p>
+      <p className="fonte">O Erário é um protótipo acadêmico independente que analisa dados públicos não auditados.</p>
     </>
   );
 }

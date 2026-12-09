@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Serve } from '@/components/ComoLer';
 import { periodo } from '@/lib/consultas';
 import { prisma } from '@/lib/db';
+import { FONTES_OFICIAIS, PORTAL_CAICO } from '@/lib/fontes';
 import { rotMes } from '@/lib/formato';
 import { GLOSSARIO, type ChavePagina } from '@/lib/glossario';
 import { JANELA_PADRAO } from '@/lib/janela';
@@ -37,7 +38,7 @@ const MODULOS: { p: ChavePagina; href: string; quem?: string }[] = [
 export default async function Sobre() {
   const [per, nEmp, nCred, nJur] = await Promise.all([
     periodo(),
-    prisma.empenho.count({ where: { fonte: 'tce' } }),
+    prisma.empenho.count({ where: { fonte: { in: FONTES_OFICIAIS } } }),
     prisma.credor.count(),
     prisma.jurisdicionado.count(),
   ]);
@@ -48,8 +49,8 @@ export default async function Sobre() {
       <section className="painel" aria-labelledby="h-problema">
         <h3 id="h-problema">Para quem e para quê</h3>
         <p>
-          A Prefeitura de {LOCAL} informa todos os seus gastos ao Tribunal de Contas do Estado (TCE-RN), que os publica como dados abertos.
-          Os dados estão lá, mas espalhados em anexos e planilhas que uma equipe pequena não tem tempo de cruzar. O Erário organiza esses
+          A Prefeitura de {LOCAL} publica dados sobre seus gastos no portal municipal e presta contas ao Tribunal de Contas do Estado (TCE-RN).
+          O Erário reúne dados de execução orçamentária e organiza esses
           dados para quem decide sobre o gasto do município: o <b>gestor</b> (prefeito, secretários, finanças), o <b>controle interno</b> e
           a <b>equipe de planejamento e contratação</b>.
         </p>
@@ -60,7 +61,7 @@ export default async function Sobre() {
           <li><b>Qual solução contratar e quais demandas cabem no orçamento</b> (Contratação, com o método AHP).</li>
         </ul>
         <div className="kpis">
-          <div className="kpi"><span className="rot">Empenhos do TCE-RN</span><span className="v">{nEmp.toLocaleString('pt-BR')}</span><span className="d muted">de {rotMes(per.inicio)} a {rotMes(per.fim)}</span></div>
+          <div className="kpi"><span className="rot">Empenhos de fontes oficiais</span><span className="v">{nEmp.toLocaleString('pt-BR')}</span><span className="d muted">de {rotMes(per.inicio)} a {rotMes(per.fim)}</span></div>
           <div className="kpi"><span className="rot">Órgãos</span><span className="v">{nJur}</span><span className="d muted">{MUNICIPIO.orgaos}</span></div>
           <div className="kpi"><span className="rot">Credores</span><span className="v">{nCred.toLocaleString('pt-BR')}</span><span className="d muted">empresas e pessoas que receberam empenhos</span></div>
         </div>
@@ -101,7 +102,7 @@ export default async function Sobre() {
       <section className="painel" aria-labelledby="h-dados">
         <h3 id="h-dados">De onde vêm os dados</h3>
         <dl className="ficha">
-          <div><dt>Gastos</dt><dd>API de Dados Abertos do TCE-RN (sistema SIAI): empenhos detalhados (Anexo 14), balanço orçamentário (Anexo 01), dispensas de licitação (Anexo 38) e liquidado e pago dos maiores empenhos.</dd></div>
+          <div><dt>Gastos</dt><dd>O {PORTAL_CAICO} fornece empenhos, liquidações, pagamentos e execução orçamentária. A API de Dados Abertos do TCE-RN é usada na carga do SIAI, na aba Dispensas e no Comparativo regional.</dd></div>
           <div><dt>População</dt><dd>IBGE, para o gasto por habitante no Comparativo, com os municípios da {MUNICIPIO.regiao}.</dd></div>
           <div><dt>Período</dt><dd>De {rotMes(per.inicio)} a {rotMes(per.fim)}, o último mês em que todos os órgãos já enviaram dados. A carga pode ser repetida para trazer os meses novos.</dd></div>
           <div><dt>Cuidados</dt><dd>Os dados não são auditados e o Erário não é um sistema oficial da Prefeitura. Pessoas físicas não aparecem em alertas e o CPF fica guardado só mascarado.</dd></div>

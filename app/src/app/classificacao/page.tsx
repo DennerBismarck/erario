@@ -29,7 +29,7 @@ export default async function Classificacao() {
   const amostra = await prisma.$queryRaw<Amostra[]>`
     SELECT e."jurisdicionadoId" AS j, e.numero, e.data, e.valor::float AS valor, e.justificativa, e.categoria
     FROM "Empenho" e JOIN "Credor" c ON c.id = e."credorId"
-    WHERE e.grupo = 'fornecedores' AND c.tipo = 'PJ' AND e.ano >= 2025 AND e.fonte = 'tce'
+    WHERE e.grupo = 'fornecedores' AND c.tipo = 'PJ' AND e.ano >= 2025 AND e.fonte IN ('tce', 'portal')
     ORDER BY md5(e.numero || e.data::text) LIMIT 120`;
   const conf = await prisma.classificacaoConferida.findMany();
   const mapa = new Map(conf.map((c) => [c.chave, c]));

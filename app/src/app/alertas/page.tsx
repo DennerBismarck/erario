@@ -95,7 +95,7 @@ export default async function Alertas({ searchParams }: { searchParams: SP }) {
         ))}</div>
         <section className="painel" aria-labelledby="h-alerta">{sel ? <Detalhe a={sel} podeConferir={!!s && s.perfil !== 'leitura'} foraDaJanela={foraDaJanela} /> : <p className="vazio">Nenhum ponto de atenção {rotJanela(janela)}.</p>}</section>
       </div>
-      <p className="fonte">Só despesas com fornecedores entram na análise: folha, dívida, repasses e pessoas físicas ficam de fora. Empenhos por estimativa ou globais (Lei 4.320/1964, art. 60) não contam como atípicos. Limites de valor, proporcionais ao gasto anual com fornecedores ({brlc(limites.base)}): duplicidade a partir de {brlc(limites.duplicidade)} por empenho, atípico a partir de {brlc(limites.atipico)} e mês acima do esperado com excesso de pelo menos {brlc(limites.mes)}. Fonte: TCE-RN, dados não auditados.</p>
+      <p className="fonte">Só despesas com fornecedores entram na análise: folha, dívida, repasses e pessoas físicas ficam de fora. Empenhos por estimativa ou globais (Lei 4.320/1964, art. 60) não contam como atípicos. Limites de valor, proporcionais ao gasto anual com fornecedores ({brlc(limites.base)}): duplicidade a partir de {brlc(limites.duplicidade)} por empenho, atípico a partir de {brlc(limites.atipico)} e mês acima do esperado com excesso de pelo menos {brlc(limites.mes)}. Dados de execução orçamentária não auditados.</p>
       <ComoLer p="alertas" />
     </>
   );

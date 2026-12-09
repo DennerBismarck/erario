@@ -6,6 +6,7 @@ import { NOME_GRUPO } from '@/lib/classificacao';
 import { cubo, periodo, total } from '@/lib/consultas';
 import { prisma } from '@/lib/db';
 import { brl, brlc, MES, MES_LONGO, pct, sinal } from '@/lib/formato';
+import { FONTE_PORTAL, LINK_PORTAL_CAICO, PORTAL_CAICO } from '@/lib/fontes';
 import { series } from '@/lib/tendencias';
 import { meses } from '@/lib/formato';
 import { backtest, projetar } from '@/lib/previsao';
@@ -19,11 +20,12 @@ export default async function Painel() {
   const mm = per.fim.slice(5);
   const fAtual = { de: `${ano}-01`, ate: per.fim };
   const fAnt = { de: `${ano - 1}-01`, ate: `${ano - 1}-${mm}` };
-  const [tA, tP, fA, fP, grupos, mesA, mesP, { alertas }, tend, bal] = await Promise.all([
+  const [tA, tP, fA, fP, grupos, mesA, mesP, { alertas }, tend, bal, temPortal] = await Promise.all([
     total(fAtual), total(fAnt), total({ ...fAtual, g: 'fornecedores' }), total({ ...fAnt, g: 'fornecedores' }),
     cubo(fAtual, 'grupo'), cubo({ de: `${ano}-01`, ate: `${ano}-12`, g: 'fornecedores' }, 'mes'), cubo({ de: `${ano - 1}-01`, ate: `${ano - 1}-12`, g: 'fornecedores' }, 'mes'),
     listarAlertas(), series('categoria'),
     prisma.dotacao.groupBy({ by: ['grupo'], where: { jurisdicionadoId: MUNICIPIO.prefeitura, ano: ano - 1 }, _sum: { dotacaoAtualizada: true, empenhadoAte: true, liquidadoAte: true, pagoAte: true } }),
+    prisma.empenho.findFirst({ where: { fonte: FONTE_PORTAL }, select: { id: true } }),
   ]);
   const abertos = alertas.filter((a) => a.status === 'aberto');
   // maior aumento em reais (o maior percentual costuma vir de base pequena)
@@ -79,7 +81,11 @@ export default async function Painel() {
               return <tr key={b.grupo}><td>{b.grupo}</td><td className="n">{brlc(d)}</td><td className="n" data-dica={`${pct(e / d, 0)} da dotação`}>{brlc(e)}</td><td className="n">{brlc(Number(b._sum.liquidadoAte))}</td><td className="n">{brlc(Number(b._sum.pagoAte))}</td></tr>;
             })}</tbody>
           </table></div>
-          <p className="fonte">Fonte: Anexo 01 do SIAI, 6º bimestre. Os empenhos detalhados (Anexo 14) da Prefeitura em {ano - 1} somam {brlc(anexo14.valor)}, contra {brlc(balTot)} no balanço. O detalhamento por empenho publicado pelo TCE-RN não cobre todo o valor do balanço, e os dados abertos não informam o motivo da diferença ({brlc(balTot - anexo14.valor)}).</p>
+          {bal.length === 0 ? <p className="fonte">Balanço indisponível para {ano - 1} na base atual.</p> : temPortal ? (
+            <p className="fonte">Execução por grupo de despesa acumulada até dezembro de {ano - 1}. Os valores de pagamento correspondem aos movimentos de pagamento do exercício. <a href={LINK_PORTAL_CAICO}>{PORTAL_CAICO}</a></p>
+          ) : (
+            <p className="fonte">No 6º bimestre, os empenhos detalhados (Anexo 14) da Prefeitura em {ano - 1} somam {brlc(anexo14.valor)}. O balanço do Anexo 01 soma {brlc(balTot)}, uma diferença de {brlc(balTot - anexo14.valor)}.</p>
+          )}
           {fin._count > 0 && <p className="fonte">Execução financeira dos {fin._count} maiores empenhos de fornecedores desde {ano - 1}: {brlc(Number(fin._sum.valor))} empenhados, {brlc(Number(fin._sum.valorLiquidado))} liquidados e {brlc(Number(fin._sum.valorPago))} pagos ({pct(Number(fin._sum.valorPago) / Number(fin._sum.valor), 0)}).</p>}
         </section>
         <section className="painel" aria-labelledby="h-alp">

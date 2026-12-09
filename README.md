@@ -1,9 +1,9 @@
 # Erário: apoio à decisão sobre os gastos públicos de Caicó/RN
 
 O Erário é um Sistema de Apoio à Decisão (SAD) que organiza os gastos da **Prefeitura de Caicó/RN**
-com os dados abertos do **Tribunal de Contas do Estado do Rio Grande do Norte (TCE-RN)**. Ele carrega
-os empenhos da Prefeitura, do Fundo Municipal de Saúde e do Fundo de Assistência Social desde janeiro
-de 2024 e apoia três decisões:
+com dados oficiais de execução orçamentária. A carga de Caicó lê a Prefeitura, o Fundo Municipal de Saúde
+e o Fundo Municipal de Assistência Social no **Portal da Transparência de Caicó**, desde janeiro de 2024 até
+o último mês encerrado. O Erário apoia três decisões:
 
 - **onde agir**: em que tipo de despesa, secretaria ou fornecedor o gasto está crescendo;
 - **o que conferir primeiro**: quais empenhos e meses fogem do padrão;
@@ -51,7 +51,7 @@ e **leitura** (só consulta). A votação dos estudos de contratação funciona 
 
 ## Como rodar
 
-Requisitos: Node.js 20 ou superior, Docker e acesso à internet (para baixar os dados do TCE-RN e do IBGE).
+Requisitos: Node.js 20 ou superior, Docker e acesso à internet para baixar os dados oficiais.
 
 ```bash
 git clone https://github.com/DennerBismarck/erario.git
@@ -62,17 +62,16 @@ cd app
 cp .env.example .env                       # e troque ERARIO_SEGREDO: openssl rand -base64 32
 npm install
 npx prisma migrate deploy
-npm run dados:importar                     # baixa e carrega os dados do TCE-RN (alguns minutos)
-npm run dados:enriquecer                   # opcional: razão social dos CNPJs sem nome
-npm run dados:pagamentos                   # opcional: liquidado e pago dos maiores empenhos
-npm run dados:comparativo                  # municípios da região e população do IBGE
+npm run dados:caico                        # empenhos, liquidações, pagamentos e execução orçamentária do portal de Caicó
 npm run dados:estudos                      # estudos de contratação de exemplo (fictícios)
 npm run usuarios:criar -- gestor@exemplo.gov.br "Seu Nome" gestor uma-senha-forte
 npm run dev                                # http://localhost:3000
 ```
 
-Os dados baixados ficam em `app/dados/brutos/` (fora do Git), para não consultar a API de novo a cada carga.
-`npm run dados:atualizar` baixa de novo só o ano corrente e pode ser agendado no cron.
+Rode `npm run dados:caico` novamente para atualizar o portal. Use um banco dedicado a Caicó. A carga do
+TCE-RN continua disponível em `npm run dados:importar` com um banco separado e inclui os termos da aba
+Dispensas. O Comparativo usa dados do TCE-RN e do IBGE via `npm run dados:comparativo`. Essas duas abas
+dependem da disponibilidade da API do TCE-RN.
 
 Testes: `npm test` (AHP com o exemplo dos slides, regressão, projeção, classificação com textos reais,
 importação de planilhas e login).
@@ -80,8 +79,9 @@ importação de planilhas e login).
 ## Usar em outro município
 
 Os identificadores do município ficam em [`app/src/lib/municipio.ts`](app/src/lib/municipio.ts): nome, código do IBGE
-e os órgãos no TCE-RN (lista em `InformacoesBasicasApi/JurisdicionadosTCE`). Troque esses valores, limpe o banco
-(`npx prisma migrate reset`) e rode a carga. Para Ipueira, por exemplo: `codigoIbge: 2404804`, `prefeitura: 387`
+e os órgãos no TCE-RN (lista em `InformacoesBasicasApi/JurisdicionadosTCE`). Ajuste esses valores, aponte
+`DATABASE_URL` para um banco separado, rode `npx prisma migrate deploy` e use `npm run dados:importar`.
+Para Ipueira, os valores são `codigoIbge: 2404804`, `prefeitura: 387`
 e `jurisdicionados: [387, 727, 1062]`.
 Os limites dos alertas são proporcionais ao gasto anual com fornecedores ([`app/src/lib/limites.ts`](app/src/lib/limites.ts)),
 então servem para municípios de qualquer porte.
@@ -114,5 +114,6 @@ docker-compose.yml    banco PostgreSQL
 ## Fontes
 
 - API de Dados Abertos do TCE-RN: <https://apidadosabertos.tce.rn.gov.br>
+- Portal da Transparência de Caicó, Dados Abertos, Despesa: <https://transparencia.e-publica.net/epublica-portal/#/caico/portal/dadosAbertos/despesaView?params=%7B%22mode%22%3A%22INFO%22%7D&entidade=1540>
 - IBGE, API de localidades e estimativas de população: <https://servicodados.ibge.gov.br/api/docs>
 - Lei 14.133/2021 (licitações e contratos) e Lei 4.320/1964 (normas de direito financeiro)

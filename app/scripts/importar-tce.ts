@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { classificar } from '../src/lib/classificacao';
+import { FONTE_PORTAL } from '../src/lib/fontes';
 import { MUNICIPIO } from '../src/lib/municipio';
 
 const API = 'https://apidadosabertos.tce.rn.gov.br/api';
@@ -92,6 +93,11 @@ type ContratoTCE = { cpfcnpjContratado: string | null; nomeContratado: string | 
 async function main() {
   const carga = await prisma.carga.create({ data: { status: 'executando' } });
   try {
+    const portal = await prisma.empenho.findFirst({
+      where: { fonte: FONTE_PORTAL, jurisdicionadoId: { in: JURISDICIONADOS }, ano: { in: ANOS } },
+      select: { id: true },
+    });
+    if (portal) throw new Error('Este banco já contém empenhos do portal municipal nesses exercícios. Use um banco separado para a carga do TCE-RN.');
     await carregar();
     const n = await prisma.empenho.count({ where: { fonte: 'tce' } });
     const fim = await prisma.empenho.aggregate({ where: { fonte: 'tce' }, _max: { mes: true } });
