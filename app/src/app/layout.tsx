@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, IBM_Plex_Mono, Inter } from 'next/font/google';
+import Link from 'next/link';
 import { Dicas } from '@/components/Graficos';
+import { MarcaErario } from '@/components/MarcaErario';
 import { Menu } from '@/components/Menu';
 import { DISCIPLINA } from '@/lib/equipe';
 import { NOME_PERFIL, sessao } from '@/lib/auth';
@@ -23,19 +25,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const s = await sessao();
   return (
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable} ${mono.variable}`}>
-      <body>
-        <header className="topo">
-          <div className="wrap">
-            <div className="marca">
-              <span className="selo-marca" aria-hidden="true">E</span>
-              <div><b>Erário</b><span>Sistema de Apoio à Decisão</span></div>
+      <body className={s ? undefined : 'pagina-publica'}>
+        {s && <>
+          <a className="atalho-conteudo" href="#conteudo">Ir para o conteúdo</a>
+          <header className="topo">
+            <div className="wrap topo-barra">
+              <div className="topo-identidade">
+                <Link className="topo-marca" href="/" aria-label="Erário · Painel"><MarcaErario /></Link>
+                <span className="topo-municipio">{LOCAL}</span>
+              </div>
+              <form action={sair} className="sessao">
+                <div className="sessao-usuario">
+                  <strong>{s.nome}</strong>
+                  <span>{NOME_PERFIL[s.perfil]}</span>
+                </div>
+                <button className="bt" type="submit">Sair</button>
+              </form>
             </div>
-            <span className="aviso">{LOCAL} · UFRN/CERES</span>
-            {s && <form action={sair} className="sessao lin peq muted"><span>{s.nome}, {NOME_PERFIL[s.perfil].toLowerCase()}</span><button className="bt" type="submit">Sair</button></form>}
-            {s && <Menu />}
-          </div>
-        </header>
-        <main className="wrap">{children}</main>
+            <div className="topo-navegacao"><div className="wrap"><Menu /></div></div>
+          </header>
+        </>}
+        <main id="conteudo" className="wrap" tabIndex={-1}>{children}</main>
         <Dicas />
         <footer className="wrap">
           Projeto acadêmico · {DISCIPLINA.codigo} {DISCIPLINA.nome} · UFRN/CERES
