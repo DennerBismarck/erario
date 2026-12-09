@@ -9,7 +9,7 @@ Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas
 | Módulo | O que faz | Métodos |
 | --- | --- | --- |
 | Painel | Resume o ano, compara períodos equivalentes e mostra a evolução mensal e as maiores categorias | Business Intelligence |
-| Despesas | Filtra, agrupa, detalha e exporta empenhos em CSV | OLAP, esquema estrela e drill-down |
+| Despesas | Filtra, agrupa, detalha e pagina os empenhos. Exporta a seleção em CSV | OLAP, esquema estrela e drill-down |
 | Tendências e Previsões | Analisa o histórico de uma categoria ou unidade e estima os próximos três meses quando há dados suficientes | Regressão linear, séries temporais, sazonalidade e teste retroativo |
 | Alertas | Aponta empenhos atípicos, possíveis duplicidades e meses acima do esperado | Mineração de dados e regras de conferência |
 | Apoio à Decisão | Compara alternativas em grupo, calcula o ranking e simula mudanças nos pesos | AHP, consistência e análise de sensibilidade |
@@ -34,6 +34,12 @@ npm run dev -- --hostname 127.0.0.1
 ```
 
 Abra [http://127.0.0.1:3000](http://127.0.0.1:3000). Para rodar em produção, execute `npm run build` e depois `npm start` no diretório `app`. O Compose usa PostgreSQL na porta local 5441. Configure `DATABASE_URL` no `.env` caso o banco esteja em outro endereço.
+
+## Demonstração acadêmica
+
+Com o banco configurado, execute `npm run dados:estudo-demo` no diretório `app` para cadastrar o estudo fictício de atendimento itinerante com duas avaliações. Abra **Apoio à Decisão → Demonstração AHP — Local para atendimento itinerante**. Na análise de sensibilidade, selecione **Custo operacional** e simule o peso de 35% para ver a mudança na liderança. É possível repetir o comando sem duplicar o estudo.
+
+O [relatório de funcionalidades](relatorio/funcionalidades.pdf) documenta o fluxo e os métodos. O [vídeo de demonstração](video/erario-demonstracao.webm) percorre os seis módulos com legendas.
 
 ## Dados
 

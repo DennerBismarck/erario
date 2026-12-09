@@ -1,724 +1,188 @@
 \documentclass[11pt,a4paper]{article}
-
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[brazil]{babel}
-\usepackage{lmodern}
-\usepackage[margin=2.3cm]{geometry}
-\usepackage{graphicx}
-\usepackage{booktabs,tabularx,array,longtable}
-\usepackage{amsmath}
-\usepackage{xspace}
-\usepackage{xurl}
-\usepackage{enumitem}
-\usepackage{needspace}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx,amsmath}
 \usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
 
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\setlist[description]{style=nextline,leftmargin=1.2em,itemsep=3pt}
-\setlength{\parskip}{4pt}
-\sloppy
-
-\input{gerado/numeros.tex}
-
-% Figura de tela, se existir (gerada por app/scripts/telas.cjs)
-\newcommand{\tela}[2]{%
-  \IfFileExists{figuras/#1.png}{%
-    \begin{figure}[htbp]\centering
-      \includegraphics[width=\textwidth]{figuras/#1.png}
-      \caption{#2}\label{fig:#1}
-    \end{figure}}{}}
-
-% Blocos comuns de cada funcionalidade, gerados de app/src/lib/glossario.ts
-\newcommand{\serve}[1]{\paragraph{Para que serve.} \input{gerado/serve-#1.tex}}
-\newcommand{\metodo}[1]{\paragraph{Método da disciplina.} \input{gerado/metodo-#1.tex}}
-\newcommand{\indicadores}[1]{\paragraph{O que cada indicador quer dizer.}\input{gerado/glossario-#1.tex}}
-
-\title{\textbf{Erário: relatório das funcionalidades}\\[4pt]
-  \large Sistema de Apoio à Decisão para os gastos públicos da Prefeitura de \MunLocal}
-\author{Denner Bismarck de Lucena França \and Stênio Éric Barrêto da Costa\\[6pt]
-  \small DCT2403 Sistemas de Apoio à Decisão, Prof. Flavius Gorgônio\\
-  \small Departamento de Computação e Tecnologia, CERES, UFRN}
-\date{Dezembro de 2026}
+\definecolor{erario}{HTML}{0D6B5B}
+\hypersetup{colorlinks=true,linkcolor=erario,urlcolor=erario,
+  pdftitle={Erário | Relatório de funcionalidades},
+  pdfauthor={Denner Bismarck de Lucena França e Stênio Éric Barrêto da Costa}}
+\graphicspath{{figuras/atual/}}
+\NewDocumentCommand{\captura}{O{.97\linewidth} O{0 0 0 0} m m}{%
+  \begin{figure}[!ht]\centering
+    \includegraphics[width=#1,trim=#2,clip]{#3.png}
+    \caption{#4}
+  \end{figure}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55em}
+\raggedbottom
+\title{\textcolor{erario}{\textbf{Erário}}\\[4pt]
+  \large Relatório de funcionalidades\\
+  Sistema de Apoio à Decisão para gastos públicos de Caicó/RN}
+\author{Denner Bismarck de Lucena França \and Stênio Éric Barrêto da Costa}
+\date{DCT2403 Sistemas de Apoio à Decisão · Prof. Flavius Gorgônio\\
+  Sistemas de Informação · UFRN/CERES\\[4pt]
+  Dezembro de 2026}
 
 \begin{document}
 \maketitle
 
-\begin{abstract}
-\noindent Este relatório descreve cada funcionalidade do Erário: para que serve, como se usa, qual
-método da disciplina está por trás, o que cada indicador quer dizer, o que mostra com os dados reais
-de \MunNome e quais são os seus limites. O sistema usa os dados abertos do Tribunal de Contas do
-Estado do Rio Grande do Norte (TCE-RN): \NEmpenhos empenhos da Prefeitura, do Fundo Municipal de
-Saúde e do Fundo de Assistência Social, de \PerInicio a \PerFim. As definições dos indicadores
-reproduzidas aqui são as mesmas que aparecem nas telas, no bloco ``Como ler esta página''.
-\end{abstract}
+O Erário reúne dados municipais para ajudar gestores e equipes de controle interno a identificar
+variações nas despesas, investigar lançamentos e comparar alternativas para uma decisão.
+As capturas deste relatório mostram a base consultada em 9 de dezembro de 2026, com cobertura
+de janeiro de 2024 a novembro de 2026. O estudo de decisão demonstrado adiante usa um cenário
+e avaliações fictícias.
 
 \tableofcontents
-\newpage
 
-% =====================================================================
-\section{Visão geral}
+\clearpage
+\section{Dados, arquitetura e acesso}
 
-\subsection{O que é e para quem}
+A carga da base de Caicó consulta o Portal da Transparência do município. O recorte abrange a
+Prefeitura e os fundos municipais de Saúde e Assistência Social. Ao combinar emissões, reforços e
+anulações, o ETL calcula o valor empenhado líquido. Da interface, o gestor inicia uma atualização
+em \textbf{Despesas \(\rightarrow\) Importar dados oficiais \(\rightarrow\) Atualizar dados oficiais} e acompanha o status da
+carga. O projeto também mantém a importação do TCE-RN para bases separadas.
 
-O Erário organiza os gastos da Prefeitura de \MunLocal para apoiar três decisões do dia a dia da gestão:
-\begin{itemize}[itemsep=1pt]
-  \item \textbf{onde agir}: em que tipo de despesa, secretaria ou fornecedor o gasto está crescendo;
-  \item \textbf{o que conferir primeiro}: quais empenhos e meses fogem do padrão e merecem a atenção do controle interno;
-  \item \textbf{como contratar}: qual solução escolher para uma necessidade e quais demandas do plano anual cabem no orçamento.
+Empenho é a tabela de fatos no PostgreSQL. As dimensões permitem cruzar período, órgão,
+unidade orçamentária, credor, subfunção e categoria. A categoria é atribuída por regras de
+classificação automática, a partir da natureza da despesa e da justificativa disponível.
+Next.js, React e TypeScript compõem a aplicação e o Prisma conecta o código ao banco.
+A cobertura acompanha o que os órgãos publicam. Os dados são públicos e não auditados.
+
+Os seis módulos exigem autenticação. Gestor e controle interno podem marcar alertas como
+conferidos. O gestor também pode atualizar a base, cadastrar estudos e registrar avaliações.
+O perfil de leitura consulta os módulos. Ao final de cada tela há a seção expansível
+\textbf{Como interpretar esta tela}.
+
+\clearpage
+\section{Painel}
+
+O Painel usa indicadores de \textit{Business Intelligence} para resumir quanto foi empenhado,
+quais categorias mais variaram e quais alertas estão abertos. A seleção de ano, trimestre ou mês
+controla todos os indicadores do painel. A comparação usa os meses equivalentes do ano anterior
+e respeita a cobertura disponível. No quarto trimestre de 2026, por exemplo, a base consultada
+cobria outubro e novembro, e a referência foi outubro e novembro de 2025.
+
+Acompanhe a evolução mensal para localizar picos e quedas. Use o gráfico de pizza para ver
+quanto as categorias representam nos valores positivos. Em \textbf{O que mudou?}, os links das
+categorias levam ao detalhamento em Despesas. Os pontos de atenção levam aos alertas do mesmo
+período. O empenho representa um compromisso de gasto, enquanto a liquidação e o pagamento são
+movimentos posteriores da despesa.
+
+\captura{painel}{Visão geral, cobertura da base, indicadores do período e gráficos de despesas.}
+
+\clearpage
+\section{Despesas}
+
+A tela aplica OLAP ao cubo de despesas. Escolha o período, a categoria, a unidade ou o credor e
+use \textbf{Agrupar por} para mudar a perspectiva. Os filtros avançados incluem órgão,
+grupo, subfunção e fonte. A legenda do gráfico dá acesso a níveis mais detalhados, por exemplo,
+de um órgão a suas unidades. A evolução mensal e o total usam o mesmo recorte.
+
+A tabela ordena os empenhos do mais recente para o mais antigo e mostra 30 registros por página.
+\textbf{Anterior} e \textbf{Próxima} mantêm os filtros e o agrupamento. A posição e o total dos
+registros aparecem acima da tabela. A exportação CSV usa os filtros da seleção e inclui colunas
+como fonte e subfunção. Documentos de pessoas físicas aparecem mascarados e suas justificativas
+são omitidas do CSV.
+
+\captura[.94\linewidth][105bp 0bp 105bp 230bp]{despesas}{Filtros de Despesas, agrupamento por categoria e distribuição do total selecionado.}
+\captura[.94\linewidth][105bp 570bp 105bp 0bp]{empenhos}{Segunda página da tabela, com os empenhos de 31 a 60 do recorte demonstrado.}
+
+\clearpage
+\section{Tendências e Previsões}
+
+A regressão linear sobre o acumulado móvel de 12 meses indica a direção dos gastos.
+O módulo aponta crescimento ou redução quando a inclinação da reta concorda com uma
+variação de pelo menos 5\% entre os dois últimos períodos anuais. Para prever, o modelo
+combina a tendência com índices sazonais e projeta os próximos três meses para o
+recorte de categoria e unidade selecionado.
+
+O gráfico diferencia a série histórica da previsão pela linha tracejada. A tabela apresenta
+uma faixa estimada por mês. O erro percentual absoluto médio vem de um teste retroativo nos
+três últimos meses conhecidos. A projeção exige 24 meses de treino, com movimento em pelo
+menos 18 dos 24 meses mais recentes do treino, e três meses de teste adequados. Recortes sem
+histórico suficiente continuam disponíveis para consulta. Use a faixa e o erro observado
+ao interpretar a projeção.
+
+\captura{tendencias}{Histórico, previsão trimestral e erro observado no teste retroativo.}
+
+\clearpage
+\section{Alertas}
+
+A tela reúne três tipos de pontos de atenção para priorizar uma conferência:
+\begin{itemize}
+  \item \textbf{Possível duplicidade.} A regra procura lançamentos próximos, com credor,
+    valor e justificativa iguais e números de empenho distintos.
+  \item \textbf{Empenho atípico.} O escore $z$ modificado usa a mediana e o desvio absoluto
+    mediano de valores do mesmo credor na mesma unidade e categoria.
+  \item \textbf{Mês acima do esperado.} O gasto observado ultrapassa o limite do modelo
+    ajustado com tendência e sazonalidade e atende aos critérios de materialidade.
 \end{itemize}
 
-Os usuários previstos são o prefeito e o secretário de finanças (visão geral e relatório mensal),
-o controle interno (alertas e conferência), o agente de contratação e as equipes de planejamento
-(estudos com AHP) e os secretários que participam das votações.
-
-\subsection{Os dados}
-
-A fonte principal é a API de Dados Abertos do TCE-RN, alimentada pelo SIAI, o sistema pelo qual os
-municípios prestam contas ao tribunal. O Erário carrega os três órgãos do Poder Executivo de \MunNome
-que movimentam o orçamento: Prefeitura Municipal (identificador \JurPref no TCE-RN), Fundo Municipal de
-Saúde (\JurSaude) e Fundo Municipal de Assistência Social (\JurAssist). A Câmara Municipal fica de fora, porque
-não é gasto da Prefeitura.
-
-\begin{center}
-\begin{tabularx}{\textwidth}{lY}
-\toprule
-\textbf{Conjunto} & \textbf{Conteúdo carregado} \\
-\midrule
-Empenhos (Anexo 14) & \NEmpenhos empenhos de \PerInicio a \PerFim, somando \TotPeriodo, em \NUnidades unidades orçamentárias \\
-Credores & \NCredoresPJ pessoas jurídicas e \NCredoresPF pessoas físicas (CPF só mascarado) \\
-Balanço orçamentário (Anexo 01) & dotação, empenhado, liquidado e pago por grupo de despesa, último bimestre de cada ano \\
-Dispensas (Anexo 38) & \NDispensas termos de dispensa de licitação \\
-Liquidações e pagamentos & consultados para os \FinN maiores empenhos de fornecedores \\
-População (IBGE) & \MunPop habitantes em \MunPopAno, usada no comparativo regional \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\subsection{Conceitos básicos}
-
-\begin{description}
-  \item[Empenho, liquidação e pagamento] São os três estágios da despesa pública (Lei 4.320/1964,
-  arts. 58 a 64). O empenho reserva o dinheiro no orçamento; a liquidação confirma que o bem ou
-  serviço foi entregue; o pagamento quita a despesa. O Erário trabalha com o empenho, que é o estágio
-  publicado em detalhe, e mostra liquidação e pagamento quando disponíveis.
-  \item[Grupo] Todo empenho cai em um de três grupos, deduzidos do texto da justificativa:
-  \emph{pessoal e encargos} (folha, INSS, FGTS), \emph{fornecedores e serviços} (compras, obras,
-  serviços, locações) e \emph{dívida, repasses e outros} (parcelamentos, devoluções, convênios,
-  tarifas). As análises de decisão se concentram em fornecedores, onde a gestão tem margem de escolha.
-  \item[Categoria] Dentro de fornecedores, uma regra de palavras-chave atribui o tipo de gasto:
-  transporte escolar, combustíveis, energia elétrica, medicamentos, obras, locação de veículos e
-  outras 20 categorias. ``Outros'' é o que nenhuma regra reconheceu: \PctOutros do gasto com
-  fornecedores em \AnoAtual.
-  \item[Unidade orçamentária] Em geral, uma secretaria. Quando o TCE-RN não informa o nome, o Erário o
-  deduz das justificativas (``Secretaria Municipal de \ldots'').
-\end{description}
-
-\subsection{Mapa das funcionalidades}
-
-\begin{center}
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright}p{2.6cm}YY>{\raggedright\arraybackslash}p{2.1cm}}
-\toprule
-\textbf{Funcionalidade} & \textbf{Pergunta que responde} & \textbf{Método da disciplina} & \textbf{Perfil} \\
-\midrule
-Painel & Como está o gasto do ano e quanto deve fechar? & BI, séries temporais & todos \\
-Despesas & Quanto, com o quê, com quem e quando? & OLAP, esquema estrela & todos \\
-Tendências & Onde o gasto cresce de forma persistente? & Regressão linear & todos \\
-Alertas & O que conferir primeiro? & Mineração de dados, séries temporais, regra de auditoria & todos (conferir: gestor e controle) \\
-Dispensas & Quanto se contratou sem licitação e com quem? & BI & todos \\
-Comparativo & Gastamos mais ou menos que os vizinhos? & BI com indicador normalizado & todos \\
-Relatório & O que levar para a reunião do mês? & Consolidação dos indicadores & todos \\
-Contratação & Qual solução contratar? O que cabe no orçamento? & AHP com grupo e sensibilidade & todos (criar: gestor) \\
-Importar & Como incluir o que o portal ainda não mostra? & ETL & gestor \\
-Classificação & Dá para confiar nas categorias? & Amostragem e intervalo de confiança & gestor e controle \\
-Sobre e Contato & O que é, como usar, como foi feito e com quem falar? & Apresentação, uso e tecnologias (seções~\ref{sec:sobre} e~\ref{sec:tecnologia}) & todos \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\subsection{Como os dados fluem}
-
-A Figura~\ref{fig:fluxo} resume a arquitetura. Os scripts de carga baixam os dados do TCE-RN e do
-IBGE, guardam uma cópia local (para não sobrecarregar a API) e gravam no banco PostgreSQL em
-\emph{esquema estrela}: uma tabela de fatos (empenhos) ligada a dimensões (órgão, unidade, subfunção,
-credor, categoria, mês). As telas consultam o banco e chamam os motores de análise, que são os mesmos
-testados contra os exemplos dos slides. A Seção~\ref{sec:tecnologia} detalha as tecnologias e o
-algoritmo de cada método.
-
-\begin{figure}[htbp]\centering
-\begin{tikzpicture}[node distance=6mm and 9mm, every node/.style={font=\small},
-  caixa/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, text width=27mm, fill=black!3},
-  seta/.style={-{Stealth[length=2mm]}, thick}]
-  \node[caixa] (tce) {API do TCE-RN\\(SIAI)};
-  \node[caixa, below=of tce] (ibge) {API do IBGE\\(população)};
-  \node[caixa, below=of ibge] (plan) {Planilhas da\\Prefeitura};
-  \node[caixa, right=of ibge] (etl) {Carga (ETL)\\classificação,\\proteção de CPF};
-  \node[caixa, right=of etl] (bd) {PostgreSQL\\esquema estrela};
-  \node[caixa, right=of bd] (mot) {Motores: BI,\\regressão, séries,\\anomalias, AHP};
-  \node[caixa, below=of mot] (ui) {Telas do Erário\\(Next.js)};
-  \draw[seta] (tce) -- (etl); \draw[seta] (ibge) -- (etl); \draw[seta] (plan) -- (etl);
-  \draw[seta] (etl) -- (bd); \draw[seta] (bd) -- (mot); \draw[seta] (mot) -- (ui);
-\end{tikzpicture}
-\caption{Fluxo dos dados, da fonte às telas.}\label{fig:fluxo}
-\end{figure}
-
-\subsection{Orientação dentro do sistema}
-
-Cada página tem, logo abaixo do título, uma frase dizendo para que ela serve, e no fim um bloco
-``Como ler esta página'' com o método usado e o significado de cada indicador. Os textos ficam num
-único arquivo do código (\texttt{app/src/lib/glossario.ts}), de onde também saem as definições
-reproduzidas neste relatório. Assim, a tela e o relatório não ficam diferentes um do outro.
-
-% =====================================================================
-\section{Acesso e perfis}
-
-O sistema exige login. A senha é guardada com \emph{scrypt} (um algoritmo feito para senhas) e a
-sessão é um cookie assinado com HMAC-SHA256, válido por 12 horas e inacessível a scripts da página.
-Há três perfis:
-
-\begin{center}
-\begin{tabularx}{\textwidth}{lY}
-\toprule
-\textbf{Perfil} & \textbf{Pode} \\
-\midrule
-Gestor & tudo: consultar, conferir alertas e classificação, criar e excluir estudos, importar planilhas e atualizar os dados do TCE-RN \\
-Controle interno & consultar, marcar alertas como verificados e conferir a classificação \\
-Leitura & só consultar \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-O menu mostra só o que o perfil pode usar, e cada ação é conferida de novo no servidor. A única
-página aberta sem login é a de votação, acessada por um link individual que funciona como senha
-(seção~\ref{sec:votacao}).
-
-% =====================================================================
-\section{Sobre e Contato}\label{sec:sobre}
-
-Duas abas, visíveis para todos os perfis, servem a quem chega ao sistema pela primeira vez. A tela
-de entrada avisa que elas existem, e o rodapé de todas as páginas tem um link para cada uma.
-
-\paragraph{Sobre.} \input{gerado/serve-sobre.tex} A página explica o problema (os gastos estão
-publicados, mas espalhados em anexos que uma equipe pequena não tem tempo de cruzar), quem usa
-(gestor, controle interno e equipe de planejamento e contratação) e as três decisões apoiadas. Mostra
-também quantos empenhos, órgãos e credores foram carregados, e em que período. Em seguida vem uma
-tabela com cada aba, para que serve e o método da disciplina, com os mesmos textos do topo de cada
-tela, e um passo a passo de uso, do login à importação de planilhas, seguido da origem dos dados e
-dos cuidados ao lê-los. A parte final mostra como o sistema foi feito: as tecnologias usadas e por
-quê, as vantagens e desvantagens dessa escolha, a organização do código e, para cada método, a
-biblioteca, o algoritmo passo a passo, a razão de ter sido feito assim, as vantagens e as
-desvantagens. Esses textos são os mesmos da Seção~\ref{sec:tecnologia}, gerados do mesmo arquivo.
-
-\paragraph{Contato.} \input{gerado/serve-contato.tex} Traz o nome e o contato de cada integrante da
-equipe, a disciplina, o professor e a instituição, o endereço do código-fonte e a orientação para
-relatar um erro, por e-mail ou por uma \emph{issue} no GitHub. Os dados da equipe ficam num só
-arquivo (\texttt{app/src/lib/equipe.ts}), usado também pelo rodapé.
-
-% =====================================================================
-\section{Painel}\label{sec:painel}
-
-\serve{painel}
-
-\paragraph{Como usar.} É a página inicial. Os cartões do topo resumem o ano; o cartão de maior aumento
-leva à série em Tendências, o de pontos de atenção leva aos Alertas, e as barras de composição levam
-às Despesas já filtradas. Passar o mouse sobre a projeção mostra o erro medido nos testes retroativos.
-
-\metodo{painel} A projeção segue o método multiplicativo visto em sala (exemplo da WaterCraft):
-\begin{enumerate}[itemsep=1pt]
-  \item ajusta-se uma reta de tendência $\hat{Y}_t = b_0 + b_1 t$ à série mensal de fornecedores;
-  \item o índice sazonal de cada mês é a média de $Y_t / \hat{Y}_t$ naquele mês, normalizada para que os 12 índices somem 12;
-  \item a série é dessazonalizada ($Y_t / I_m$), uma nova reta é ajustada, e a previsão de cada mês futuro é $\hat{Y}_t \cdot I_m$;
-  \item a faixa é $\hat{Y}_t \cdot I_m \pm 2 \cdot S_e \cdot I_m$, em que $S_e$ é o erro-padrão da regressão.
-\end{enumerate}
-O teste retroativo esconde três meses já conhecidos, prevê esses meses com o mesmo método e compara
-com o valor real.
-
-\indicadores{painel}
-
-\paragraph{Com os dados de \MunNome.} De janeiro a \MesFim de \AnoAtual foram empenhados \TotAtual,
-\VarTot em relação ao mesmo período de \AnoAnt (\TotAnt). Com fornecedores e serviços foram
-\FornAtual (\VarForn). A composição do ano é \PctPessoal de pessoal e encargos, \PctForn de
-fornecedores e serviços e \PctDivida de dívida, repasses e outros. A projeção para o ano fechado
-com fornecedores é \ProjForn, com faixa de \ProjFornInf a \ProjFornSup; nos testes retroativos, o
-total de um trimestre errou entre \BacktestMin e \BacktestMax. No balanço de \AnoAnt, a Prefeitura
-tinha dotação de \BalDotacao e empenhou \BalEmpenhado; os empenhos detalhados do Anexo 14 somam
-\BalAnexoQuatorze. Dos \FinN maiores empenhos de fornecedores (\FinEmp), \FinLiq foram liquidados e
-\FinPago pagos (\FinPct).
-
-\paragraph{Limites.} O ano corrente termina no último mês que os três órgãos já enviaram ao TCE-RN.
-A projeção supõe que o padrão dos anos anteriores continua; mudanças de gestão, obras novas ou
-convênios fogem do modelo, e por isso a tela mostra o erro dos testes retroativos e recomenda ler o
-número como ordem de grandeza. A diferença entre o balanço e a soma dos empenhos detalhados é
-mostrada, mas não explicada, porque os dados abertos não informam a causa.
-
-\tela{painel}{Painel com os dados de \MunLocal.}
-
-% =====================================================================
-\section{Despesas}\label{sec:despesas}
-
-\serve{despesas}
-
-\paragraph{Como usar.} Os filtros do topo (grupo, unidade, categoria, subfunção, credor, fonte e
-período) podem ser combinados; ``Agrupar por'' escolhe a dimensão das barras. Clicar numa barra
-filtra por ela e desce um nível, e cada filtro ativo aparece como uma etiqueta com um ``×'' para
-removê-lo. O gráfico mostra a seleção mês a mês, e a tabela, os 30 empenhos mais recentes.
-``Exportar CSV'' baixa a seleção para o Excel.
-
-\metodo{despesas} O cubo é montado em SQL sobre o esquema estrela: cada consulta soma o fato
-(valor empenhado) agrupando pela dimensão escolhida e filtrando pelas demais. Fatiar (\emph{slice}) é
-fixar uma dimensão, por exemplo uma secretaria; cortar em cubos menores (\emph{dice}) é combinar
-filtros; detalhar (\emph{drill-down}) é descer de categoria para credor e de credor para mês.
-
-\indicadores{despesas}
-
-\paragraph{Com os dados de \MunNome.} As maiores categorias de fornecedores em \AnoAtual são
-\CatTopUm (\CatTopUmValor), \CatTopDois (\CatTopDoisValor) e \CatTopTres (\CatTopTresValor).
-
-\paragraph{Limites.} As categorias vêm de regras de palavras-chave, cuja taxa de acerto é medida na
-página Classificação. A justificativa de empenhos para pessoas físicas nunca aparece, nem na
-exportação, porque pode conter dados pessoais (nomes de pacientes, por exemplo).
-
-\tela{despesas}{Despesas agrupadas por categoria, com o detalhamento mês a mês.}
-
-% =====================================================================
-\section{Tendências}\label{sec:tendencias}
-
-\serve{tendencias}
-
-\paragraph{Como usar.} Escolha o agrupamento (categoria, unidade e categoria, ou credor). A tabela
-lista as séries em ordem de variação; clicar numa série mostra a soma de 12 meses com a reta
-ajustada e o gasto mês a mês.
-
-\metodo{tendencias} A soma móvel de 12 meses $A_t = \sum_{k=t-11}^{t} Y_k$ elimina a sazonalidade
-sem precisar estimá-la. Sobre ela se ajusta a reta de mínimos quadrados
-\[
-  \hat{A}_t = b_0 + b_1 t, \qquad b_1 = \frac{\sum (t-\bar t)(A_t-\bar A)}{\sum (t-\bar t)^2}, \qquad b_0 = \bar A - b_1 \bar t,
-\]
-e o coeficiente de determinação $R^2 = 1 - \sum (A_t - \hat A_t)^2 / \sum (A_t - \bar A)^2$.
-O motor de regressão reproduz o exemplo dos slides (Ragsdale): $b_0 = 36{,}342$, $b_1 = 5{,}550$,
-$R^2 = 0{,}9691$ e $S_e = 20{,}421$.
-
-\indicadores{tendencias}
-
-\paragraph{Com os dados de \MunNome.} Entram \NSeriesTend séries de categoria, as que tinham pelo
-menos \LimTend nos 12 meses anteriores. O maior aumento em reais foi em \AumentoCat: \AumentoValor
-a mais nos últimos 12 meses (\AumentoVar, $R^2$ de \AumentoRdois). A maior redução foi em
-\QuedaCat (\QuedaValor a menos, \QuedaVar).
-
-\paragraph{Limites.} Crescimento não é, por si, problema: pode refletir um serviço novo ou a
-regularização de um contrato. A página aponta onde olhar; a explicação está nos empenhos, que a
-página Despesas mostra.
-
-\tela{tendencias}{Tendências por categoria, com a soma de 12 meses e a reta ajustada.}
-
-% =====================================================================
-\section{Alertas (pontos de atenção)}\label{sec:alertas}
-
-\serve{alertas}
-
-\paragraph{Como usar.} A lista à esquerda está em ordem de impacto. Ao clicar num ponto, o painel da
-direita mostra os empenhos envolvidos, o que conferir, o método usado e, no caso de mês acima do
-esperado, o gráfico com o previsto e o limite superior. Gestor e controle interno podem marcar o
-ponto como verificado, com uma nota; o perfil de leitura só consulta. Os botões acima da lista
-escolhem a janela de avaliação: o último mês, 2, 3 (padrão), 4 ou 6 meses. Um link para um ponto
-mais antigo, vindo de um relatório de outro mês, ainda abre o detalhe, com o aviso de que ele está
-fora da janela.
-
-\metodo{alertas} São três regras, aplicadas só a despesas com fornecedores pessoas jurídicas:
-\begin{enumerate}[itemsep=2pt]
-  \item \textbf{Duplicidade} (regra de auditoria): mesmo credor, mesmo valor e mesma justificativa
-  (comparada sem acentos e pontuação, mas com os números, para que ``parcela 07'' e ``parcela 08''
-  não se confundam), no mesmo mês e com até 7 dias entre os empenhos.
-  \item \textbf{Empenho atípico} (mineração de dados): para cada combinação de credor, unidade e
-  categoria com pelo menos 12 empenhos, calcula-se o escore z modificado de Iglewicz e Hoaglin,
-  \[ z_i = \frac{0{,}6745\,(x_i - \tilde{x})}{\mathrm{MAD}}, \qquad \mathrm{MAD} = \operatorname{mediana}(|x_i - \tilde{x}|), \]
-  e aponta-se o empenho com $z > 6$ e valor de pelo menos 5 vezes a mediana $\tilde{x}$. O limiar
-  usual é 3,5; o Erário usa 6 porque um mesmo credor costuma ter contratos de tamanhos diferentes.
-  \item \textbf{Mês acima do esperado} (séries temporais): para cada unidade e categoria, os índices
-  sazonais saem do primeiro ano da série e a reta de tendência, dos meses seguintes dessazonalizados
-  até o mês anterior ao avaliado. O mês vira alerta se o valor real passa do limite superior
-  $(\hat{Y} + 2 S_e)\cdot I_m$ e o excesso é de pelo menos 20\% do previsto. Como são precisos
-  12 meses para os índices e 6 para a reta, a regra só existe a partir de \AlertasModeloInicio.
-\end{enumerate}
-As três regras usam todo o histórico carregado, desde \PerInicio: o valor típico do credor, os
-índices sazonais e a reta são calculados com todos os meses. A \textbf{janela de avaliação} só
-decide quais alertas aparecem, pela data do empenho apontado (duplicidade e atípico) ou pelo mês
-avaliado (mês acima do esperado). Um ponto de dois anos atrás já não ajuda o controle interno a agir
-e só deixaria a lista mais longa.
-
-Os limites mínimos de valor são proporcionais ao porte do município: frações do gasto com
-fornecedores nos últimos 12 meses. As frações foram calibradas em Caicó, onde a primeira versão
-do sistema foi testada.
-
-\indicadores{alertas}
-
-\paragraph{Com os dados de \MunNome.} A base dos limites é \LimBase de gasto anual com fornecedores,
-o que dá duplicidade a partir de \LimDup, atípico a partir de \LimAtp e excesso mensal de pelo menos
-\LimMes. Na janela padrão, de três meses (\AlertasMeses), o sistema aponta \NAlertas pontos de
-atenção: \NAlertasDup de possível duplicidade, \NAlertasAtp de empenho atípico e \NAlertasMes de
-mês acima do esperado. Sem a janela, sobre todo o histórico, seriam \NAlertasTodos. Este relatório não cita empresas ligadas aos alertas, porque um alerta
-é um ponto a conferir, e não uma conclusão sobre quem quer que seja.
-
-\paragraph{Limites.} Folha, dívida, repasses, pessoas físicas e empenhos por estimativa ou globais
-(energia, água, combustíveis, correios) ficam fora, porque são grandes ou repetitivos por natureza
-(Lei 4.320/1964, art. 60, §§ 2º e 3º). Uma primeira versão das regras, calibrada em dados simulados,
-gerou 1.709 alertas nos dados reais de Caicó; as exclusões acima reduziram a lista a pontos que podem
-ser conferidos um a um. Em um município pequeno, há poucos empenhos por credor, e a regra de
-atípico (que exige 12 de histórico) dispara menos.
-
-\tela{alertas}{Alertas com o detalhe de um ponto de atenção. Nomes de empresas foram ocultados na imagem.}
-
-% =====================================================================
-\section{Dispensas de licitação}\label{sec:dispensas}
-
-\serve{dispensas}
-
-\paragraph{Como usar.} Os cartões mostram o total por ano; as barras, o valor por tipo de objeto;
-a tabela da direita, as empresas com maior valor dispensado; e a lista final, os termos mais
-recentes, com o link para o documento publicado.
-
-\metodo{dispensas}
-
-\indicadores{dispensas}
-
-\paragraph{Com os dados de \MunNome.} \DispResumo.
-
-\paragraph{Limites.} Sem o fundamento legal de cada dispensa, não dá para separar dispensa por valor
-de dispensa por emergência, e por isso o sistema não calcula indício de fracionamento (Lei
-14.133/2021, art. 75, §1º), embora o motor tenha essa regra pronta.
-
-% =====================================================================
-\section{Comparativo regional}\label{sec:comparativo}
-
-\serve{comparativo}
-
-\paragraph{Como usar.} Escolha o ano e o grupo (fornecedores ou pessoal). As barras mostram o gasto
-por habitante de cada município, com \MunNome destacado; a tabela de cobertura mostra quanto do gasto
-de cada um ficou sem categoria; a tabela final compara, categoria por categoria, \MunNome com os
-vizinhos e com a mediana.
-
-\metodo{comparativo} O script de carga lê, na API do IBGE, os municípios da mesma Região Geográfica
-Imediata e a população estimada mais recente, baixa os empenhos do ano de cada um no TCE-RN,
-aplica as mesmas regras de classificação e grava só os totais por município, grupo e categoria.
-
-\indicadores{comparativo}
-
-\paragraph{Com os dados de \MunNome.} Em \CompAno, entre os \CompN municípios da região, \MunNome
-empenhou \CompPorHab por habitante com fornecedores e serviços (\CompPosicao, do maior para o menor),
-\CompVar em relação à mediana regional de \CompMediana. O maior valor foi o de \CompMaior e o menor, o
-de \CompMenor.\CompCobertura
-
-\paragraph{Limites.} Num município pequeno, custos fixos (prédios, frota mínima, sistemas) se dividem
-por poucos habitantes, o que eleva o gasto por habitante sem que isso seja ineficiência. Caicó é polo
-regional de saúde, o que muda a comparação nessa área. A comparação por categoria depende de as
-regras reconhecerem os textos de cada município.
-
-\tela{comparativo}{Comparativo regional por habitante.}
-
-% =====================================================================
-\section{Relatório mensal}\label{sec:relatorio}
-
-\serve{relatorio}
-
-\paragraph{Como usar.} Escolha o mês e clique em ``Gerar''. O botão ``Imprimir ou salvar PDF'' abre a
-impressão do navegador; a versão impressa esconde o menu e mantém os cartões, as tabelas e o bloco
-``Como ler esta página'', para que quem receber o papel entenda os números.
-
-\metodo{relatorio}
-
-\indicadores{relatorio}
-
-% =====================================================================
-\section{Contratação com AHP}\label{sec:contratacao}
-
-\serve{contratacao}
-
-\metodo{contratacao}
-
-\indicadores{contratacao}
-
-O Erário tem três estudos de exemplo, marcados como fictícios: o transporte escolar rural (escolha da
-solução, três participantes), o exemplo resolvido nos slides (validação do cálculo) e o plano de
-contratações de 2027 (priorização de oito demandas com orçamento de \PlanoOrc). O AHP apoia a escolha
-na fase de planejamento; ele não julga propostas de licitação, que seguem os critérios objetivos do
-edital (Lei 14.133/2021, arts. 5º e 33).
-
-\paragraph{Fluxo de um estudo.} Um estudo passa por quatro etapas, cada uma com um responsável:
-\begin{enumerate}[itemsep=2pt]
-  \item \textbf{Montagem (gestor).} O gestor cria o estudo em ``Novo estudo'': objetivo, critérios,
-  alternativas ou demandas, a avaliação técnica das alternativas nos critérios sem número e a lista de
-  participantes. Só o gestor cria estudos, e só ele exclui os que não são exemplos, com confirmação.
-  \item \textbf{Votação (participantes).} Cada participante recebe o próprio link e compara os
-  critérios dois a dois, sem precisar de login. Ele pode abrir o link de novo e refazer o voto; vale
-  o último envio.
-  \item \textbf{Cálculo (sistema).} Com os votos recebidos, o sistema calcula os pesos de cada
-  participante, os pesos do grupo (só de quem já votou) e a pontuação de cada alternativa. Antes do
-  primeiro voto não há resultado.
-  \item \textbf{Decisão (autoridade competente).} Resultado, cálculo e justificativa ficam
-  disponíveis para todos os perfis. O sistema recomenda; quem decide é a autoridade competente.
-\end{enumerate}
-O grupo vota só os \textbf{pesos dos critérios}. A prioridade das alternativas em cada critério vem
-dos dados (critério numérico) ou da avaliação técnica feita por quem montou o estudo (critério par a
-par), e é a mesma para todos os participantes. Assim, cada pessoa opina sobre o que importa na
-decisão, e a comparação das alternativas fica com quem conhece os dados técnicos.
-
-\paragraph{Como usar a lista.} A aba Contratação lista os estudos. Cada cartão mostra o título, o
-objetivo, o selo de exemplo fictício quando é o caso, quantos participantes já votaram e, havendo
-votos, a alternativa recomendada com a pontuação. Clicar num cartão abre o estudo; o botão ``Novo
-estudo'' abre o formulário de criação.
-
-\subsection{O estudo}
-
-\serve{estudo}
-
-\paragraph{Como usar.} A aba ``Estudo'' mostra a hierarquia (objetivo, critérios e alternativas), a
-tabela com os dados de cada alternativa e a lista de participantes, com a situação do voto e o link
-de votação de cada um.
-
-\metodo{estudo} Num critério numérico, a prioridade local da alternativa $a$ é proporcional ao valor
-informado, ou ao inverso dele quando menor é melhor (custo, prazo):
-\[ p_a = \frac{x_a}{\sum_b x_b} \qquad\text{ou}\qquad p_a = \frac{1/x_a}{\sum_b 1/x_b}. \]
-Assim, uma alternativa que custa metade de outra recebe o dobro da prioridade no critério de custo.
-Num critério par a par, a prioridade local é o vetor de prioridades da matriz de avaliação técnica,
-calculado como na seção~\ref{sec:calculo}.
-
-\indicadores{estudo}
-
-\subsection{Novo estudo}
-
-\serve{novo}
-
-\paragraph{Como usar.} O formulário tem quatro ou cinco passos: objetivo e tipo de estudo; critérios
-(nome, o que mede, como avaliar e se menor ou maior é melhor); alternativas ou demandas, com os
-valores dos critérios numéricos; avaliação técnica par a par, quando há critério sem número; e
-participantes. A avaliação técnica é feita uma vez, por quem monta o estudo, e não é votada: ela
-compara as alternativas entre si em cada critério sem número, e cada matriz precisa ter CR de até
-0,10. O servidor valida tudo de novo antes de gravar e recusa avaliações com CR acima de 0,10. Ao
-gravar, cada participante recebe um link próprio, que aparece na aba Estudo para ser enviado.
-
-\indicadores{novo}
-
-\subsection{Votação}\label{sec:votacao}
-
-\serve{votar}
-
-\paragraph{Como usar.} O participante abre o link, arrasta cada controle para o lado do critério que
-pesa mais e vê os próprios pesos e o CR mudarem na hora. Se as respostas se contradizem, o sistema
-indica a comparação mais incoerente, sugere um valor (o que as demais respostas implicam) e só aceita
-o envio com CR de até 0,10. O participante pode abrir o link de novo e refazer o voto; vale o
-último envio.
-
-A sugestão de correção vem dos próprios pesos do participante. Se as respostas fossem perfeitamente
-coerentes, cada julgamento seria $a_{ij} = w_i / w_j$. O sistema mede o afastamento de cada
-julgamento em relação a esse valor, $|\ln(a_{ij}\, w_j / w_i)|$, aponta os maiores e sugere, para
-cada um, o valor da escala de Saaty mais próximo de $w_i / w_j$ (a distância também é medida em
-escala logarítmica, porque 3 e 1/3 estão à mesma distância de 1).
-
-\indicadores{votar}
-
-\subsection{Resultado e sensibilidade}
-
-\serve{resultado}
-
-\paragraph{Como usar.} A aba ``Resultado'' mostra a alternativa recomendada, o ranking com a
-contribuição de cada critério, os pesos de cada participante e do grupo e, nos estudos de
-priorização, o plano dentro do orçamento. No fim, a análise de sensibilidade permite escolher um
-critério e arrastar o peso dele para ver em que ponto a recomendação muda.
-
-\metodo{resultado} Os julgamentos do grupo são agregados célula a célula pela média geométrica,
-$a_{ij}^{\text{grupo}} = \left(\prod_{k=1}^{m} a_{ij}^{(k)}\right)^{1/m}$, que preserva a
-reciprocidade da matriz (Forman e Peniwati, 1998). A pontuação global de cada alternativa é
-$P_a = \sum_c w_c \, p_{a,c}$. Na sensibilidade, o peso simulado $w_k'$ substitui $w_k$ e os demais
-são reescalados por $(1 - w_k')/(1 - w_k)$; o ponto de virada é o $w_k'$ em que duas alternativas
-empatam.
-
-\indicadores{resultado}
-
-\paragraph{Com os exemplos.} No transporte escolar, a solução recomendada pelo grupo de \TranspN
-participantes é \TranspVencedora (\TranspPontos, CR do grupo \TranspCR). No plano de contratações,
-\PlanoCabem das \PlanoN demandas cabem no orçamento de \PlanoOrc, usando \PlanoUsado; a primeira da
-fila é \PlanoPrimeira.
-
-\tela{resultado}{Resultado de um estudo, com o ranking e a análise de sensibilidade.}
-
-\subsection{Cálculo passo a passo}\label{sec:calculo}
-
-\serve{calculo}
-
-\paragraph{Como usar.} Os botões no topo escolhem o que conferir: os pesos dos critérios do grupo
-ou de cada participante, ou as prioridades das alternativas em cada critério. Para uma matriz (pesos
-dos critérios ou critério par a par), a aba mostra a matriz de julgamentos com a soma das colunas, a
-matriz normalizada com o vetor de prioridades e a verificação de consistência, na mesma ordem dos
-slides. Para um critério numérico, mostra o valor de cada alternativa e a normalização (pelo valor
-ou pelo inverso dele, conforme menor ou maior seja melhor).
-
-\metodo{calculo} Para uma matriz $A$ de ordem $n$: normaliza-se cada coluna pela sua soma; o vetor de
-prioridades $w$ é a média de cada linha da matriz normalizada; $\lambda_{\max}$ é a média de
-$(Aw)_i / w_i$; $CI = (\lambda_{\max} - n)/(n-1)$; $CR = CI/RI$, com o índice aleatório de Saaty
-($RI = 0{,}58$ para $n = 3$, $0{,}90$ para $n = 4$, $1{,}12$ para $n = 5$). Com o exemplo dos slides, o
-sistema obtém os pesos 0,283, 0,074 e 0,643, CR de \AulaCR e \AulaVencedora com \AulaPontos, os mesmos
-valores do material da disciplina.
-
-\indicadores{calculo}
-
-\subsection{Justificativa}
-
-\serve{justificativa}
-
-\paragraph{Como usar.} A aba monta o texto a partir do resultado atual, em seções: problema,
-alternativas analisadas (com os dados numéricos de cada uma), método, participantes (com o CR de cada
-um), pesos do grupo, resultado, análise de sensibilidade e conclusão. A sensibilidade sai em frases
-como ``se o critério X pesasse mais de 40\%, a alternativa B passaria à frente de A''. Na
-priorização, o texto inclui o plano dentro do orçamento. O botão ``Copiar'' leva o texto para o
-processo administrativo; ele deve ser revisado antes, porque não substitui a análise técnica. Estudos
-de exemplo saem marcados como fictícios.
-
-\indicadores{justificativa}
-
-% =====================================================================
-\section{Importação de planilhas e atualização dos dados}\label{sec:importar}
-
-\serve{importar}
-
-\paragraph{Como usar.} Baixe o modelo (.xlsx ou .csv), preencha e envie, escolhendo o órgão.
-``Conferir'' mostra a prévia: linhas novas, linhas que já existem e erros por linha (data
-inválida, valor vazio ou zero, empenho repetido no próprio arquivo). CNPJ ou CPF com dígito
-verificador errado não bloqueia a linha: o credor fica registrado como ``sem documento''. ``Importar'' só fica disponível sem
-erros, e grava tudo ou nada. Cada importação vira um lote, que pode ser desfeito. O quadro ``Dados do
-TCE-RN'' mostra o histórico das cargas e tem o botão ``Atualizar agora'', que baixa de novo o ano
-corrente.
-
-\metodo{importar} As colunas são reconhecidas pelo nome (data, valor, número, CNPJ ou CPF, credor,
-unidade, justificativa, categoria, subfunção, processo) e por sinônimos comuns. Valores como
-``1.234,56'' e ``(500,00)'', datas em dd/mm/aaaa, ISO ou número de série do Excel e CNPJs que
-perderam os zeros à esquerda no Excel são tratados. Linhas sem categoria passam pela mesma regra de
-classificação dos dados do TCE-RN.
-
-\indicadores{importar}
-
-\paragraph{Limites.} O arquivo pode ter até 5 MB e 20 mil linhas, e não é guardado: só as linhas
-gravadas. Se o mesmo empenho chegar depois pelo TCE-RN com outro número, o alerta ``Lançamento
-repetido entre fontes'' indica a sobreposição.
-
-% =====================================================================
-\section{Conferência da classificação}\label{sec:classificacao}
-
-\serve{classificacao}
-
-\paragraph{Como usar.} A página mostra, oito por vez, empenhos de uma amostra fixa de 120. Para
-cada um, confirme a categoria sugerida ou escolha a correta. Os cartões mostram quantos foram
-conferidos, a taxa de acerto com o intervalo de 95\% e as trocas mais comuns.
-
-\metodo{classificacao} O intervalo de Wilson para uma proporção $\hat p$ observada em $n$ itens, com
-$z = 1{,}96$, é
-\[
-  \frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}},
-\]
-mais confiável que o intervalo normal quando $n$ é pequeno ou a taxa está perto de 100\%.
-
-\indicadores{classificacao}
-
-\paragraph{Situação.} Até a data deste relatório, \ClassConferidos empenhos da amostra foram
-conferidos. A taxa de acerto só terá valor quando a equipe conferir boa parte da amostra; com 120
-conferidos e acerto perto de 90\%, o intervalo fica em torno de $\pm 5$ pontos percentuais.
-
-% =====================================================================
-\section{Tecnologias e implementação}\label{sec:tecnologia}
-
-Esta seção explica como o Erário foi construído: as tecnologias usadas, as bibliotecas de cada
-método, o algoritmo implementado, por que foi feito desse jeito e as vantagens e desvantagens de
-cada escolha. Os textos vêm do arquivo \texttt{app/src/lib/tecnologia.ts}, o mesmo que a aba Sobre
-mostra no sistema (Seção~\ref{sec:sobre}).
-
-\subsection{Arquitetura em uma frase}
-
-O Erário é uma aplicação web única, escrita em TypeScript com Next.js, que lê um banco PostgreSQL.
-Quando alguém abre uma página, o servidor confere o login (cookie assinado; a votação por link é a
-exceção, porque o próprio link identifica o participante), consulta o banco,
-chama os motores de análise e devolve a página pronta; o navegador só recebe HTML e os poucos
-componentes interativos (gráficos, votação, formulário de novo estudo, importador e sensibilidade).
-Os dados chegam ao banco por scripts de carga, separados da aplicação, que podem ser agendados.
-
-Os métodos da disciplina ficam em dois arquivos de JavaScript puro, sem nenhuma dependência:
-\texttt{analise.js} (regressão, séries temporais, anomalias e regras de auditoria) e
-\texttt{ahp.js} (AHP). Eles funcionam igual no servidor e no navegador, o que permite, por
-exemplo, recalcular os pesos e o CR a cada movimento na tela de votação sem ir ao servidor. Nenhuma
-biblioteca de estatística, de AHP ou de gráficos foi usada: cada cálculo pode ser conferido à mão,
-e os testes reproduzem os exemplos dos slides (Seção~\ref{sec:testes}).
-
-\needspace{12\baselineskip}
-\subsection{Tecnologias usadas}
-
-\input{gerado/tecnologia-pilha.tex}
-
-\subsection{Vantagens e desvantagens da arquitetura}
-
-\input{gerado/tecnologia-balanco.tex}
-
-\subsection{Organização do código}
-
-\input{gerado/tecnologia-organizacao.tex}
-
-\subsection{Métodos, algoritmos e bibliotecas}
-
-Para cada método: o conteúdo da disciplina a que corresponde, onde aparece no sistema, o arquivo do
-código, a biblioteca usada, o algoritmo passo a passo, por que foi feito assim e as vantagens e
-desvantagens. As fórmulas do AHP estão detalhadas, com um exemplo numérico, na
-Seção~\ref{sec:calculo}.
-
-\input{gerado/tecnologia-metodos.tex}
-
-% =====================================================================
-\section{Privacidade e segurança}
-
-\begin{itemize}[itemsep=2pt]
-  \item O TCE-RN já publica o CPF mascarado. O Erário guarda só essa máscara e um código derivado
-  dela (hash), o mesmo para dados do TCE-RN e de planilhas, de modo que o mesmo credor seja
-  reconhecido nas duas fontes. CPF digitado em planilha passa pela mesma máscara antes de ser gravado.
-  \item A justificativa de empenhos para pessoas físicas não é exibida nem exportada, porque pode
-  conter dados sensíveis, como dados de saúde (LGPD, art. 5º, II).
-  \item Pessoas físicas não entram nos alertas nem nas listas de credores de Tendências e Dispensas.
-  \item Senhas com scrypt, sessão assinada, verificação de perfil no servidor em cada ação e
-  limite de tamanho nos arquivos enviados.
-  \item O repositório público não contém o banco nem a cópia local dos dados do TCE-RN, só o código que
-  os baixa da fonte oficial.
-\end{itemize}
-
-% =====================================================================
-\section{Validação e testes}\label{sec:testes}
-
-O projeto tem testes automáticos (\texttt{npm test}) que garantem que os métodos reproduzem o
-material da disciplina e que as partes críticas não regridem:
-\begin{itemize}[itemsep=2pt]
-  \item \textbf{AHP:} o exemplo dos slides (pesos 0,283, 0,074 e 0,643; CR 0,056; Google 43,56\%), a
-  agregação do grupo e a detecção de inconsistência;
-  \item \textbf{Regressão:} o exemplo de Ragsdale ($b_0 = 36{,}342$; $b_1 = 5{,}550$; $R^2 = 0{,}9691$);
-  \item \textbf{Projeção:} índices sazonais e teste retroativo numa série com sazonalidade conhecida;
-  \item \textbf{Classificação:} textos reais de empenhos do SIAI, com o grupo e a categoria esperados;
-  \item \textbf{Importação:} formatos de número e data, CNPJ sem zeros, CPF nunca em claro, total exato,
-  reimportação sem duplicar e desfazer;
-  \item \textbf{Login:} assinatura do cookie, expiração e senha errada;
-  \item \textbf{Janela dos alertas:} meses avaliados, valor padrão e textos da janela;
-  \item \textbf{Documentação técnica:} todo arquivo e toda função citados na Seção~\ref{sec:tecnologia}
-  e na aba Sobre existem no código, e cada método tem algoritmo, vantagens e desvantagens preenchidos.
-\end{itemize}
-
-% =====================================================================
-\section{Limitações gerais e próximos passos}
-
-\begin{itemize}[itemsep=2pt]
-  \item Os dados do SIAI são enviados pelo próprio município e não são auditados; o Erário mostra o
-  que foi informado.
-  \item A classificação por palavras-chave depende do texto das justificativas. A conferência da
-  amostra mede esse erro e indica quais regras ajustar.
-  \item Liquidação e pagamento são consultados só para os maiores empenhos, para não sobrecarregar a
-  API do TCE-RN.
-  \item Próximos passos: notificação por e-mail de novos alertas, agendamento automático da carga
-  diária, inclusão de contratos e licitações, e uso do sistema por outros municípios (basta trocar o
-  arquivo de configuração \texttt{app/src/lib/municipio.ts} e rodar a carga).
-\end{itemize}
+Selecione o período e abra um alerta para ler a regra aplicada, a categoria, o valor envolvido
+e os empenhos associados. O valor em destaque depende do tipo de alerta, e pode representar
+o valor repetido ou o excesso sobre a referência. Os perfis autorizados podem marcar uma
+ocorrência como conferida após analisar os documentos. O alerta orienta a análise documental.
+
+\captura{alertas}{Lista de ocorrências e detalhe do alerta selecionado.}
+
+\clearpage
+\section{Apoio à Decisão}
+
+O método AHP organiza a escolha em objetivo, critérios e alternativas. No cadastro, o gestor
+informa o problema, os critérios e as alternativas. Em seguida, registra comparações par a par
+para um ou mais participantes pela escala de Saaty. O sistema agrega os julgamentos pela média
+geométrica, normaliza as matrizes e calcula os vetores de prioridade. A soma das prioridades
+locais ponderadas pelos pesos dos critérios produz o ranking. A seção
+\textbf{Demonstrar cálculo AHP} exibe as matrizes e os vetores usados no resultado.
+
+A razão de consistência orienta a revisão das comparações. O limite indicativo é 10\%.
+O estudo de transporte escolar, disponível na lista desde a instalação, mostra o método com
+dados fictícios. O estudo cadastrado para esta apresentação compara dois locais para um serviço
+itinerante. A equipe de planejamento simulada deu maior importância ao custo. A equipe de
+atendimento simulada priorizou a acessibilidade.
+
+\captura{apoio}{Exemplo de transporte escolar e estudo cadastrado com duas avaliações fictícias.}
+
+\clearpage
+\subsection{Resultado e análise de sensibilidade}
+
+No estudo de atendimento itinerante, o custo operacional recebeu \textbf{55,1\%} do peso e a
+acessibilidade, \textbf{44,9\%}. O centro comunitário ficou em primeiro lugar com \textbf{50,3\%},
+ante \textbf{49,7\%} da escola municipal. A razão de consistência dos critérios foi de 0,0\%.
+Com dois itens por matriz, o índice de consistência é zero por construção. A diferença pequena
+entre as pontuações torna a análise de sensibilidade particularmente relevante.
+
+No simulador, selecione \textbf{Custo operacional} e reduza seu peso para \textbf{35\%}. A escola
+assume a liderança com \textbf{62,8\%}, e o centro fica com \textbf{37,2\%}. A simulação redistribui
+o peso entre os critérios a cada ajuste, preservando os julgamentos registrados. O gráfico mostra
+o ponto em que a classificação se inverte.
+
+\captura[.94\linewidth][105bp 585bp 105bp 0bp]{resultado}{Ranking inicial, pesos e consistência do estudo de demonstração.}
+\captura[.94\linewidth][105bp 265bp 105bp 45bp]{sensibilidade}{Simulação com 35\% de peso no custo operacional e inversão do ranking.}
+
+\clearpage
+\section{Sobre}
+
+A página apresenta a ferramenta, seu objetivo, o público-alvo e a relação com a disciplina.
+A seção \textbf{Como usar o Erário} orienta a leitura dos cinco módulos analíticos e explica
+como atualizar os dados. A página também reúne métodos, tecnologias, fontes e a seção
+\textbf{Equipe e contato}, com nomes, e-mails, instituição e professor responsável.
+
+\captura{sobre}{Apresentação do Erário, atalhos e instruções de uso por módulo.}
+
+\section{Como reproduzir a demonstração}
+
+Siga o README do \href{https://github.com/DennerBismarck/erario}{repositório do Erário} para
+instalar a aplicação, aplicar as migrações, carregar os dados de Caicó e criar um usuário.
+No diretório \texttt{app}, execute \texttt{npm run dados:estudo-demo}. Abra
+\textbf{Apoio à Decisão} e escolha \textbf{Demonstração AHP — Local para atendimento itinerante}.
+O vídeo no diretório \texttt{video} percorre os seis módulos e mostra a alteração de peso no simulador.
 
 \end{document}

@@ -25,10 +25,8 @@ A refatoração usa as migrações existentes e preserva suas tabelas, registros
 
 Uma migração futura começa por um backup com restauração verificada em uma cópia do PostgreSQL. Conferir totais por fonte e período, vínculos de lotes, consistência das matrizes e acesso aos estudos. Se houver autorização para arquivar ou retirar estruturas, preparar uma migração independente com reversão testada. A refatoração não executa essa etapa.
 
-## Revisão dos materiais acadêmicos
+## Materiais acadêmicos
 
-A [proposta](../proposta/main.pdf), o [relatório acadêmico](../relatorio/funcionalidades.pdf), as fontes LaTeX, as capturas e o [vídeo original](../video/erario-demonstracao.webm) registram uma versão anterior. A documentação técnica vigente é este arquivo.
+O [relatório de funcionalidades](../relatorio/funcionalidades.pdf) e o [vídeo de demonstração](../video/erario-demonstracao.webm) acompanham a versão atual de Caicó. O estudo de atendimento itinerante usa duas avaliações fictícias e pode ser recriado com `npm run dados:estudo-demo` a partir de `app`.
 
-- **Proposta**. As seções *Os dados*, *O sistema*, *Resultados com os dados de Caicó* e *Resultados esperados e próximos passos* precisam refletir a origem atual, a cobertura observada, os seis módulos e o escopo reduzido. Métricas antigas devem permanecer associadas ao período e à versão em que foram medidas.
-- **Relatório de funcionalidades**. Revisar o mapa de navegação, juntar contato a Sobre e retirar da descrição do produto as páginas de dispensas, comparativo, relatório mensal, planilhas e conferência manual. Atualizar as instruções e capturas de Painel, Despesas, Tendências e Alertas. Em AHP, trocar os passos de links de votação, ETP e plano anual pelo cadastro, pela avaliação no aplicativo e pelo ranking.
-- **Conteúdo preservado**. Os textos acadêmicos detalhados permanecem nos arquivos LaTeX e nos fragmentos de `relatorio/gerado/`. Os motores e testes de regressão, anomalias, sazonalidade, classificação e AHP permanecem no aplicativo. O protótipo está disponível no histórico do Git.
+A [proposta original](../proposta/main.pdf) e seus fragmentos LaTeX registram o escopo anterior. As capturas da proposta permanecem em `relatorio/figuras/`. As capturas do relatório atual ficam em `relatorio/figuras/atual/`.
