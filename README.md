@@ -19,12 +19,9 @@ O acesso exige login. O perfil gestor cadastra estudos e registra avaliações. 
 
 ## Instalação e execução
 
-Requisitos locais: Node.js 20 ou superior, Docker com Compose e acesso à internet para as cargas oficiais.
+Requisitos locais: Node.js 20 ou superior, Docker com Compose e acesso à internet para as cargas oficiais. A partir da raiz de um checkout desta versão, execute:
 
 ```bash
-git clone https://github.com/DennerBismarck/erario.git
-cd erario
-git switch refactor/simplificacao-erario
 docker compose up -d
 cd app
 cp .env.example .env
