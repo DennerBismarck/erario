@@ -26,6 +26,12 @@ const ANUAL = /ESTIMATIV|GLOBAL|EXERC[ÍI]CIO( DE)? 20\d\d|DURANTE O (ANO|EXERC)
 // mantém os dígitos: "parcela 07" e "parcela 08" não são a mesma despesa
 const norm = (s: string) => s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
+function alternativasDaChave(chave: string) {
+  if (!chave.startsWith('dup:')) return [chave];
+  const [primeiro, segundo] = chave.slice(4).split('|');
+  return segundo ? [chave, `dup:${segundo}|${primeiro}`].sort() : [chave];
+}
+
 type Calculo = { quando: number; alertas: Omit<Alerta, 'status' | 'nota'>[]; limites: Limites; lista: string[]; inicioModeloMes: string | null };
 let cache: Calculo | null = null;
 
@@ -38,7 +44,7 @@ async function calcular(): Promise<Calculo> {
   const linhas = await prisma.empenho.findMany({
     where: { grupo: 'fornecedores' },
     select: { id: true, numero: true, data: true, valor: true, justificativa: true, categoria: true, credorId: true, unidadeId: true, jurisdicionadoId: true, fonte: true, credor: { select: { nome: true, documento: true, tipo: true } }, unidade: { select: { nome: true, codigo: true } } },
-    orderBy: { data: 'asc' },
+    orderBy: [{ data: 'asc' }, { jurisdicionadoId: 'asc' }, { numero: 'asc' }],
   });
   const it = linhas.map((e) => ({
     id: e.id, numero: e.numero, data: e.data.toISOString().slice(0, 10), valor: Number(e.valor), justificativa: e.justificativa,
@@ -108,6 +114,8 @@ async function calcular(): Promise<Calculo> {
 }
 
 export type OpcoesLista = {
+  /** Intervalo exato, usado quando o Painel envia um período para Alertas. */
+  intervalo?: { de: string; ate: string };
   /** meses da janela (1 a 6, padrão 3) */
   janela?: number;
   /** último mês da janela; padrão: último mês com dados de todos os órgãos */
@@ -124,35 +132,35 @@ export async function listarAlertas(op: OpcoesLista = {}): Promise<{ alertas: Al
   const c = await calcular();
   const inicio = c.lista[0], fim = c.lista.at(-1)!;
   const ate = op.ate && c.lista.includes(op.ate) ? op.ate : fim;
-  const mesesAvaliados = op.todos ? c.lista : mesesDaJanela(inicio, ate, op.janela ?? JANELA_PADRAO);
+  const intervalo = op.intervalo;
+  const mesesAvaliados = intervalo
+    ? c.lista.filter((m) => m >= intervalo.de && m <= intervalo.ate)
+    : op.todos ? c.lista : mesesDaJanela(inicio, ate, op.janela ?? JANELA_PADRAO);
   // sem `ate`, a janela fica aberta no fim: empenhos depois do último mês completo (um órgão
   // adiantado ou uma planilha importada) são recentes e também entram
   const de = mesesAvaliados[0];
-  const naJanela = (m: string) => op.todos || (m >= de && (!op.ate || m <= ate));
-  const conf = await prisma.alertaConferencia.findMany();
-  const mapa = new Map(conf.map((x) => [x.chave, x]));
+  const naJanela = (m: string) => intervalo
+    ? m >= intervalo.de && m <= intervalo.ate
+    : op.todos || (m >= de && (!op.ate || m <= ate));
+  const conf = await prisma.alertaConferencia.findMany({ orderBy: { atualizado: 'asc' } });
+  const mapa = new Map(conf.map((x) => [alternativasDaChave(x.chave)[0], x]));
   return {
     mesesAvaliados,
     limites: c.limites,
     historico: { inicio, fim },
     inicioModeloMes: c.inicioModeloMes,
-    alertas: c.alertas.filter((a) => naJanela(a.mes)).map((a) => ({ ...a, status: (mapa.get(a.chave)?.status as Alerta['status']) ?? 'aberto', nota: mapa.get(a.chave)?.nota })),
+    alertas: c.alertas.filter((a) => naJanela(a.mes)).map((a) => {
+      const conferencia = mapa.get(alternativasDaChave(a.chave)[0]);
+      return { ...a, status: (conferencia?.status as Alerta['status']) ?? 'aberto', nota: conferencia?.nota };
+    }),
   };
 }
 
 /** Um alerta pela chave, mesmo fora da janela (link antigo ou relatório de outro mês). */
 export async function buscarAlerta(chave: string): Promise<Alerta | null> {
-  const a = (await calcular()).alertas.find((x) => x.chave === chave);
+  const chaves = alternativasDaChave(chave);
+  const a = (await calcular()).alertas.find((x) => chaves.includes(x.chave));
   if (!a) return null;
-  const conf = await prisma.alertaConferencia.findUnique({ where: { chave } });
+  const conf = await prisma.alertaConferencia.findFirst({ where: { chave: { in: chaves } }, orderBy: { atualizado: 'desc' } });
   return { ...a, status: (conf?.status as Alerta['status']) ?? 'aberto', nota: conf?.nota };
-}
-
-export async function contarAlertasAbertos() {
-  try {
-    const { alertas } = await listarAlertas();
-    return alertas.filter((a) => a.status === 'aberto').length;
-  } catch {
-    return 0;
-  }
 }

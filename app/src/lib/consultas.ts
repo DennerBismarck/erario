@@ -92,7 +92,7 @@ export async function periodo() {
   const r = await prisma.empenho.groupBy({ by: ['jurisdicionadoId'], where: { fonte: { in: FONTES_OFICIAIS } }, _min: { mes: true }, _max: { mes: true } });
   const ini = r.map((x) => x._min.mes!).sort()[0] ?? '2024-01';
   const fim = r.map((x) => x._max.mes!).sort()[0] ?? '2026-09';
-  return { inicio: ini, fim };
+  return { inicio: ini, fim, temDados: r.length > 0 };
 }
 
 /** Opções dos filtros (só o que existe nos dados). */
