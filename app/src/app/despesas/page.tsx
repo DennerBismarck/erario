@@ -3,8 +3,12 @@ import { GraficoColunas } from '@/components/Graficos';
 import { NOME_GRUPO } from '@/lib/classificacao';
 import { cubo, DIMENSOES, empenhos, filtroDe, opcoes, periodo, PROXIMA, rotuloFiltro, serieMensal, total, type Dim, type Filtro } from '@/lib/consultas';
 import { brl, brlc, dataBR, meses, rotMes } from '@/lib/formato';
-import { FONTES_EMPENHO, rotuloFonte } from '@/lib/fontes';
+import { FONTES_EMPENHO, FONTE_PORTAL, rotuloFonte } from '@/lib/fontes';
 import { Cabecalho } from '@/components/Cabecalho';
+import { CargaOficial } from '@/components/CargaOficial';
+import { sessao } from '@/lib/auth';
+import { fonteDaBase, limiteCargaAtiva } from '@/lib/carga';
+import { prisma } from '@/lib/db';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -20,7 +24,13 @@ function url(f: Filtro, dim: string, extra: Partial<Record<keyof Filtro | 'dim',
 
 export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const per = await periodo();
+  const [per, usuario] = await Promise.all([periodo(), sessao()]);
+  const gestao = usuario?.perfil === 'gestor' ? await Promise.all([
+    fonteDaBase(prisma),
+    prisma.carga.findFirst({ orderBy: { id: 'desc' }, select: { status: true, resumo: true, inicio: true } }),
+  ]) : null;
+  const fonteOficial = gestao?.[0];
+  const ultima = gestao?.[1];
   const f: Filtro = { de: per.fim.slice(0, 4) + '-01', ate: per.fim, ...Object.fromEntries(Object.entries(filtroDe(sp)).filter(([, v]) => v !== undefined)) };
   const dim = (DIMS_GRUPO.includes(sp.dim as Dim) ? sp.dim : 'grupo') as Dim;
   const lista = meses(f.de!, f.ate!);
@@ -35,6 +45,16 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <Cabecalho titulo="Despesas" descricao={`Explore os empenhos de ${rotMes(f.de!)} a ${rotMes(f.ate!)} por categoria, unidade ou credor.`} />
+      {gestao && <CargaOficial
+        fonte={rotuloFonte(fonteOficial?.fonte ?? FONTE_PORTAL)}
+        carregado={!!fonteOficial}
+        ativa={ultima?.status === 'executando' && ultima.inicio > limiteCargaAtiva()}
+        ultima={ultima ? {
+          status: ultima.status,
+          resumo: ultima.resumo,
+          data: ultima.inicio.toLocaleString('pt-BR', { timeZone: 'America/Fortaleza' }),
+        } : null}
+      />}
       <section className="painel" aria-label="Filtros">
         <form className="filtros" action="/despesas">
           <label htmlFor="f-de">De<select id="f-de" name="de" defaultValue={f.de}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>

@@ -1,3 +1,4 @@
+import { cargaDoProcesso } from '../src/lib/carga';
 /*
  * Carga dos dados abertos do TCE-RN (SIAI) para o banco do Erário.
  *
@@ -84,7 +85,7 @@ type BalancoTCE = { descricaoGrupoDespesa: string; descricaoElementoDespesa: str
 type ContratoTCE = { cpfcnpjContratado: string | null; nomeContratado: string | null };
 
 async function main() {
-  const carga = await prisma.carga.create({ data: { status: 'executando' } });
+  const carga = await cargaDoProcesso(prisma);
   try {
     const conflito = await prisma.empenho.findFirst({
       where: { fonte: FONTE_PORTAL, jurisdicionadoId: { in: JURISDICIONADOS }, ano: { in: ANOS } },

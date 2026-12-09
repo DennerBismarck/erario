@@ -37,7 +37,7 @@ Abra [http://127.0.0.1:3000](http://127.0.0.1:3000). Para rodar em produção, e
 
 ## Dados
 
-A carga `npm run dados:caico` lê a execução da despesa publicada no Portal da Transparência de Caicó, desde 2024 até o último mês encerrado. Repita o comando para atualizar.
+A carga `npm run dados:caico` lê a execução da despesa publicada no Portal da Transparência de Caicó, desde 2024 até o último mês encerrado. Repita o comando para atualizar. Como gestor, também é possível iniciar ou atualizar a carga em **Despesas → Importar dados oficiais**.
 
 A carga `npm run dados:importar` continua disponível para os dados oficiais do TCE-RN. Use `npm run dados:atualizar` para consultar novamente o exercício corrente. Use bancos separados para as duas cargas oficiais, pois elas podem conter os mesmos empenhos. Empenhos antigos de planilha permanecem consultáveis.
 

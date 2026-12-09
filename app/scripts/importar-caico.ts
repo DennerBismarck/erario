@@ -1,3 +1,4 @@
+import { cargaDoProcesso } from '../src/lib/carga';
 import { Prisma } from '@prisma/client';
 import referencia from '../prisma/referencia/subfuncoes.json';
 import { classificar, NOME_GRUPO } from '../src/lib/classificacao';
@@ -174,7 +175,7 @@ async function carregar() {
 }
 
 async function main() {
-  const carga = await prisma.carga.create({ data: { status: 'executando' } });
+  const carga = await cargaDoProcesso(prisma);
   try {
     const total = await carregar();
     const resumo = `${total.toLocaleString('pt-BR')} empenhos do ${PORTAL_CAICO}`;
