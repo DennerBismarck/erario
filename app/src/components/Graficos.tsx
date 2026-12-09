@@ -24,14 +24,14 @@ function useLargura() {
     setW(el.clientWidth);
     return () => ro.disconnect();
   }, []);
-  return [ref, Math.max(320, w)] as const;
+  return [ref, w || 320] as const;
 }
 
 export type Serie = { nome: string; valores: (number | null)[]; cor: string; tracejado?: boolean };
 
 export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo = 'Gráfico de linhas' }: { series: Serie[]; rotulos: string[]; altura?: number; ymin?: number; rotulo?: string }) {
   const [ref, W] = useLargura();
-  const H = altura, m = { l: 56, r: 132, t: 12, b: 28 };
+  const H = altura, m = { l: 56, r: 24, t: 12, b: 28 };
   const n = rotulos.length;
   const vals = series.flatMap((s) => s.valores.filter((v): v is number => v != null));
   const ymax = teto(Math.max(...vals, ymin + 1));
@@ -44,19 +44,14 @@ export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo 
   }
   const passo = passoRotulos(n, W - m.l - m.r);
   rotulos.forEach((r, i) => { if ((i % passo === 0 && n - 1 - i >= passo) || i === n - 1) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(r)}</text>`; });
-  const fins: { y: number; x: number; nome: string }[] = [];
   series.forEach((se) => {
     let d = '', abre = true, ult = -1;
     se.valores.forEach((v, i) => { if (v == null) { abre = true; return; } d += `${abre ? 'M' : 'L'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; abre = false; ult = i; });
     s += `<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="2" ${se.tracejado ? 'stroke-dasharray="6 5"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
     if (ult >= 0) {
       s += `<circle cx="${X(ult)}" cy="${Y(se.valores[ult]!)}" r="4" fill="${se.cor}" stroke="var(--surface)" stroke-width="2"/>`;
-      fins.push({ y: Y(se.valores[ult]!), x: X(ult), nome: se.nome });
     }
   });
-  fins.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 15) fins[i].y = fins[i - 1].y + 15;
-  fins.forEach((r) => { s += `<text class="rot-serie" x="${r.x + 10}" y="${r.y + 4}">${esc(r.nome)}</text>`; });
   const col = (W - m.l - m.r) / Math.max(1, n - 1);
   rotulos.forEach((r, i) => {
     const txt = `${r}\n` + series.map((se) => `${se.nome}: ${se.valores[i] == null ? 'sem dado' : brl(se.valores[i]!)}`).join('\n');
@@ -116,7 +111,7 @@ export function Legenda({ itens }: { itens: { nome: string; cor?: string; traco?
   return (
     <div className="legenda">
       {itens.map((x) => (
-        <span key={x.nome}>{x.traco ? <i className={`traco${x.solido ? ' solido' : ''}`} /> : <i className="ponto" style={{ background: x.cor }} />}{x.nome}</span>
+        <span key={x.nome}>{x.traco ? <i className={`traco${x.solido ? ' solido' : ''}`} style={{ borderColor: x.cor }} /> : <i className="ponto" style={{ background: x.cor }} />}{x.nome}</span>
       ))}
     </div>
   );

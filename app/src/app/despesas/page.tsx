@@ -4,7 +4,7 @@ import { GraficoColunas } from '@/components/Graficos';
 import { GraficoPizza } from '@/components/GraficoPizza';
 import { NOME_GRUPO } from '@/lib/classificacao';
 import { cubo, DIMENSOES, empenhos, filtroDe, opcoes, periodo, PROXIMA, rotuloFiltro, serieMensal, total, type Dim, type Filtro } from '@/lib/consultas';
-import { brl, dataBR, meses, rotMes } from '@/lib/formato';
+import { brl, dataBR, meses, rotMes, rotPeriodo } from '@/lib/formato';
 import { FONTES_EMPENHO, FONTE_PORTAL, rotuloFonte } from '@/lib/fontes';
 import { Cabecalho } from '@/components/Cabecalho';
 import { ComoInterpretar } from '@/components/ComoInterpretar';
@@ -60,18 +60,14 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const mesesTodos = meses(per.inicio, per.fim);
   return (
     <>
-      <Cabecalho titulo="Despesas" descricao={`Explore os empenhos de ${rotMes(f.de!)} a ${rotMes(f.ate!)} por categoria, unidade ou credor.`} />
-      {gestao && <CargaOficial
-        fonte={rotuloFonte(fonteOficial?.fonte ?? FONTE_PORTAL)}
-        carregado={!!fonteOficial}
-        ativa={ultima?.status === 'executando' && ultima.inicio > limiteCargaAtiva()}
-        ultima={ultima ? {
-          status: ultima.status,
-          resumo: ultima.resumo,
-          data: ultima.inicio.toLocaleString('pt-BR', { timeZone: 'America/Fortaleza' }),
-        } : null}
-      />}
-      <section className="painel" aria-label="Filtros">
+      <Cabecalho destaque titulo="Despesas" descricao={`Explore os empenhos por categoria, unidade ou credor. Período selecionado: ${rotPeriodo(f.de!, f.ate!)}.`}>
+        <dl className="modulo-indicadores">
+          <div><dt>Total empenhado</dt><dd>{brl(tot.valor)}</dd></div>
+          <div><dt>Empenhos no recorte</dt><dd>{contagem(tot.qtd)}</dd></div>
+        </dl>
+      </Cabecalho>
+      <section className="painel modulo-filtros" aria-label="Filtros">
+        <h3>Filtrar despesas</h3>
         <form className="filtros" action="/despesas">
           <label htmlFor="f-de">De<select id="f-de" name="de" defaultValue={f.de}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
           <label htmlFor="f-ate">Até<select id="f-ate" name="ate" defaultValue={f.ate}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
@@ -88,7 +84,11 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
               <label htmlFor="f-fo">Fonte<select id="f-fo" name="fo" defaultValue={f.fo ?? ''}><option value="">Todas</option>{Object.entries(FONTES_EMPENHO).map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}</select></label>
             </div>
           </details>
-          <div className="botoes"><button className="bt pri" type="submit">Aplicar</button><Link className="bt" href="/despesas">Limpar</Link><a className="bt" href={url(f, dim).replace('/despesas?', '/despesas/exportar?')}>Exportar CSV</a></div>
+          <div className="botoes">
+            <button className="bt pri" type="submit">Aplicar</button>
+            <Link className="bt" href="/despesas">Limpar</Link>
+            <a className="bt modulo-acao-final" href={url(f, dim).replace('/despesas?', '/despesas/exportar?')}>Exportar CSV</a>
+          </div>
         </form>
         {chips.length > 0 && (
           <div className="lin">{chips.map(({ k, rot: r }) => (
@@ -96,9 +96,19 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
           ))}</div>
         )}
       </section>
+      {gestao && <CargaOficial
+        fonte={rotuloFonte(fonteOficial?.fonte ?? FONTE_PORTAL)}
+        carregado={!!fonteOficial}
+        ativa={ultima?.status === 'executando' && ultima.inicio > limiteCargaAtiva()}
+        ultima={ultima ? {
+          status: ultima.status,
+          resumo: ultima.resumo,
+          data: ultima.inicio.toLocaleString('pt-BR', { timeZone: 'America/Fortaleza' }),
+        } : null}
+      />}
       <div className="grade">
         <section className="painel" aria-labelledby="h-grupo">
-          <div className="entre"><h3 id="h-grupo">Por {DIMENSOES[dim].nome.toLowerCase()}</h3><span className="num">{brl(tot.valor)}</span></div>
+          <h3 id="h-grupo">Por {DIMENSOES[dim].nome.toLowerCase()}</h3>
           <GraficoPizza rotulo={`Distribuição das despesas por ${DIMENSOES[dim].nome.toLowerCase()}`} limite={15} rotuloDemais="Demais itens"
             itens={linhas.map((l) => ({
               ...l,
@@ -109,7 +119,6 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
         <section className="painel" aria-labelledby="h-mm">
           <h3 id="h-mm">Mês a mês (R$)</h3>
           <GraficoColunas valores={serie} rotulos={lista.map(rotMes)} />
-          <p className="muted peq">{tot.qtd.toLocaleString('pt-BR')} empenhos na seleção.</p>
         </section>
       </div>
       <section className="painel" aria-labelledby="h-emp">
@@ -117,14 +126,14 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
           <h3 id="h-emp">Empenhos</h3>
           {tot.qtd > 0 && <span className="muted peq">{contagem(deslocamento + 1)} a {contagem(deslocamento + registros.length)} de {contagem(tot.qtd)} empenhos</span>}
         </div>
-        {paginas > 1 && <nav className="lin" aria-label="Paginação de empenhos">
+        {paginas > 1 && <nav className="lin modulo-paginacao" aria-label="Paginação de empenhos">
           {pagina > 2 && <Link className="bt" href={urlPagina(1)} prefetch={false}>Primeira</Link>}
           {pagina > 1 && <Link className="bt" href={urlPagina(pagina - 1)} rel="prev" prefetch={false}>Anterior</Link>}
           <span className="muted peq">Página {contagem(pagina)} de {contagem(paginas)}</span>
           {pagina < paginas && <Link className="bt" href={urlPagina(pagina + 1)} rel="next" prefetch={false}>Próxima</Link>}
           {pagina < paginas - 1 && <Link className="bt" href={urlPagina(paginas)} prefetch={false}>Última</Link>}
         </nav>}
-        {registros.length ? <div className="rolagem"><table>
+        {registros.length ? <div className="rolagem modulo-tabela" role="region" aria-label="Tabela paginada de empenhos" tabIndex={0}><table>
           <thead><tr><th>Data</th><th>Empenho</th><th>Credor</th><th>Unidade</th><th>Categoria</th><th className="n">Empenhado</th></tr></thead>
           <tbody>{registros.map((e) => (
             <tr key={e.id} data-dica={rotuloFonte(e.fonte)}><td>{dataBR(e.data)}</td><td className="mono">{e.numero}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="n">{brl(Number(e.valor))}</td></tr>

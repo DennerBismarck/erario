@@ -24,9 +24,21 @@ export default async function Tendencias({ searchParams }: { searchParams: SP })
 
   return (
     <>
-      <Cabecalho titulo="Tendências e Previsões" descricao="Acompanhe o histórico e estime os próximos três meses para o recorte escolhido." />
-      <section className="painel" aria-label="Filtros">
-        <form className="filtros" action="/tendencias">
+      <Cabecalho destaque titulo="Tendências e Previsões" descricao="Acompanhe o histórico e estime os próximos três meses para o recorte escolhido.">
+        {tendencia && tendencia.anterior > 0 && <dl className="modulo-indicadores">
+          <div>
+            <dt>Tendência</dt><dd>{comportamento}</dd>
+            <dd className="modulo-indicador-nota">{sinal(tendencia.variacao)} nos últimos 12 meses ante os 12 anteriores</dd>
+          </div>
+          {previsao && <div>
+            <dt>Erro médio no teste retroativo</dt><dd>{pct(previsao.epam)}</dd>
+            <dd className="modulo-indicador-nota">Nos três últimos meses conhecidos</dd>
+          </div>}
+        </dl>}
+      </Cabecalho>
+      <section className="painel modulo-filtros" aria-label="Filtros">
+        <h3>Selecionar recorte</h3>
+        <form className="filtros filtros-previsao" action="/tendencias">
           <label>Categoria<select name="cat" defaultValue={cat ?? ''}><option value="">Todas</option>{categorias.map((c) => <option key={c.chave} value={c.chave}>{c.rotulo}</option>)}</select></label>
           <label>Unidade orçamentária<select name="uo" defaultValue={uo ?? ''}><option value="">Todas</option>{unidades.map((u) => <option key={u.chave} value={u.chave}>{u.rotulo}</option>)}</select></label>
           <div className="botoes"><button className="bt pri" type="submit">Aplicar</button><Link className="bt" href="/tendencias">Limpar</Link></div>
@@ -34,15 +46,11 @@ export default async function Tendencias({ searchParams }: { searchParams: SP })
       </section>
       {linhas.length ? (
         <>
-          {tendencia && tendencia.anterior > 0 && <div className="kpis">
-            <div className="kpi"><span className="rot">Tendência</span><span className="v">{comportamento}</span><span className="d muted">{sinal(tendencia.variacao)} nos últimos 12 meses ante os 12 anteriores</span></div>
-            {previsao && <div className="kpi"><span className="rot">Erro médio no teste retroativo</span><span className="v">{pct(previsao.epam)}</span><span className="d muted">Calculado sobre os três últimos meses conhecidos</span></div>}
-          </div>}
           <section className="painel">
             <h3>Gasto mensal empenhado</h3>
             <Legenda itens={[
               { nome: 'Histórico', cor: 'var(--s1)' },
-              ...(previsao ? [{ nome: 'Previsão', traco: true }] : []),
+              ...(previsao ? [{ nome: 'Previsão', cor: 'var(--s2)', traco: true }] : []),
             ]} />
             <GraficoLinhas rotulo="Histórico de gastos e previsão mensal" rotulos={[...historico, ...futuros].map(rotMes)} series={[
               { nome: 'Histórico', valores: [...valores, ...futuros.map(() => null)], cor: 'var(--s1)' },
@@ -53,13 +61,17 @@ export default async function Tendencias({ searchParams }: { searchParams: SP })
             ]} ymin={Math.min(0, ...valores)} />
           </section>
           {previsao ? (
-            <section className="painel">
-              <h3>Faixa estimada de previsão</h3>
-              <div className="rolagem"><table>
-                <thead><tr><th>Mês</th><th className="n">Estimativa</th><th className="n">Faixa estimada</th></tr></thead>
-                <tbody>{futuros.map((mes, i) => <tr key={mes}><td>{rotMesLongo(mes)}</td><td className="n">{brlc(previsao.prev[i])}</td><td className="n">{brlc(previsao.inf[i])} a {brlc(previsao.sup[i])}</td></tr>)}</tbody>
-              </table></div>
-              <p className="fonte">Estimativas baseadas no histórico. Use a faixa e o erro observado para avaliar o resultado.</p>
+            <section className="painel" aria-labelledby="faixa-prevista">
+              <h3 id="faixa-prevista">Faixa estimada de previsão</h3>
+              <dl className="modulo-indicadores previsao-meses">
+                {futuros.map((mes, i) => (
+                  <div key={mes}>
+                    <dt>{rotMesLongo(mes)}</dt>
+                    <dd>{brlc(previsao.prev[i])}</dd>
+                    <dd className="modulo-indicador-nota">Entre {brlc(previsao.inf[i])} e {brlc(previsao.sup[i])}</dd>
+                  </div>
+                ))}
+              </dl>
             </section>
           ) : <p className="painel vazio">O recorte ainda tem histórico insuficiente ou irregular para estimar os próximos meses.</p>}
         </>

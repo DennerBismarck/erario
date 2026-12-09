@@ -23,7 +23,7 @@ export function CargaOficial({ fonte, carregado, ativa, ultima }: {
   }, [resultado, router]);
 
   return (
-    <details className="painel" open={!carregado || ativa || !!resultado.mensagem || undefined}>
+    <details className="painel modulo-expansivel" open={!carregado || ativa || !!resultado.mensagem || undefined}>
       <summary>Importar dados oficiais</summary>
       <form action={enviar} className="campos">
         <p>Fonte desta base: {fonte}. A carga grava os empenhos exibidos nas telas do Erário.</p>
