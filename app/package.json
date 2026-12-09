@@ -13,7 +13,8 @@
     "usuarios:criar": "tsx --env-file=.env scripts/usuarios.ts",
     "dados:atualizar": "tsx scripts/importar-tce.ts --atualizar",
     "dados:pagamentos": "tsx scripts/pagamentos.ts",
-    "dados:caico": "tsx scripts/importar-caico.ts"
+    "dados:caico": "tsx scripts/importar-caico.ts",
+    "dados:estudo-demo": "tsx scripts/estudo-demo.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
