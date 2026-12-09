@@ -19,6 +19,7 @@ test('sessão assinada é lida; adulterada ou expirada é recusada', () => {
   const [corpo, sig] = t.split('.');
   const falso = Buffer.from(JSON.stringify({ uid: 1, nome: 'A', perfil: 'gestor', exp: Date.now() + 60000 })).toString('base64url');
   assert.equal(lerToken(`${falso}.${sig}`), null, 'trocar o perfil invalida a assinatura');
-  assert.equal(lerToken(`${corpo}.x${sig.slice(1)}`), null);
+  const caractereAlterado = sig[0] === 'x' ? 'y' : 'x';
+  assert.equal(lerToken(`${corpo}.${caractereAlterado}${sig.slice(1)}`), null);
   assert.equal(lerToken(assinar({ uid: 1, nome: 'A', perfil: 'gestor', exp: Date.now() - 1 })), null, 'expirada');
 });
