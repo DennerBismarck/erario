@@ -27,7 +27,13 @@ function useLargura() {
   return [ref, w || 320] as const;
 }
 
-export type Serie = { nome: string; valores: (number | null)[]; cor: string; tracejado?: boolean };
+export type Serie = {
+  nome: string;
+  valores: (number | null)[];
+  cor: string;
+  tracejado?: boolean;
+  ancora?: { indice: number; valor: number };
+};
 
 export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo = 'Gráfico de linhas' }: { series: Serie[]; rotulos: string[]; altura?: number; ymin?: number; rotulo?: string }) {
   const [ref, W] = useLargura();
@@ -47,6 +53,7 @@ export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo 
   series.forEach((se) => {
     let d = '', abre = true, ult = -1;
     se.valores.forEach((v, i) => { if (v == null) { abre = true; return; } d += `${abre ? 'M' : 'L'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; abre = false; ult = i; });
+    if (d && se.ancora) d = `M${X(se.ancora.indice).toFixed(1)},${Y(se.ancora.valor).toFixed(1)}L${d.slice(1)}`;
     s += `<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="2" ${se.tracejado ? 'stroke-dasharray="6 5"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
     if (ult >= 0) {
       s += `<circle cx="${X(ult)}" cy="${Y(se.valores[ult]!)}" r="4" fill="${se.cor}" stroke="var(--surface)" stroke-width="2"/>`;

@@ -1,8 +1,13 @@
 import { meses, rotMesLongo } from './formato';
+import { analisarSerie, mesesFuturos } from './tendencias';
 
-type Recorte = { id: string; nome: string; de: string; ate: string };
+type Intervalo = { de: string; ate: string };
+type Recorte = Intervalo & { id: string; nome: string };
+type Cobertura = { inicio: string; fim: string };
 
-export function selecionarPeriodo(cobertura: { inicio: string; fim: string }, solicitado?: string | string[]) {
+const mesDoAnoAnterior = (mes: string) => `${Number(mes.slice(0, 4)) - 1}-${mes.slice(5)}`;
+
+export function selecionarPeriodo(cobertura: Cobertura, solicitado?: string | string[]) {
   const anoInicial = Number(cobertura.inicio.slice(0, 4));
   const anoFinal = Number(cobertura.fim.slice(0, 4));
   const anos = [];
@@ -30,10 +35,30 @@ export function selecionarPeriodo(cobertura: { inicio: string; fim: string }, so
     anos.push({ ano, recortes });
   }
   const selecionado = anos.flatMap(({ recortes }) => recortes).find(({ id }) => id === solicitado) ?? anos[0].recortes[0];
-  const anoAnterior = (mes: string) => `${Number(mes.slice(0, 4)) - 1}-${mes.slice(5)}`;
   return {
     anos,
     selecionado,
-    comparacao: { de: anoAnterior(selecionado.de), ate: anoAnterior(selecionado.ate) },
+    comparacao: { de: mesDoAnoAnterior(selecionado.de), ate: mesDoAnoAnterior(selecionado.ate) },
+  };
+}
+
+export function evolucaoDoPeriodo(cobertura: Cobertura, atual: Intervalo, porMes: ReadonlyMap<string, number>) {
+  const mesesRealizados = meses(atual.de, atual.ate);
+  const realizados = mesesRealizados.map((mes) => porMes.get(mes) ?? 0);
+  // Só estende o gráfico além do último mês observado para evitar prever meses já conhecidos.
+  const estimativas = atual.ate === cobertura.fim
+    ? analisarSerie(meses(cobertura.inicio, cobertura.fim).map((mes) => porMes.get(mes) ?? 0)).previsao?.prev ?? []
+    : [];
+  const futuros = mesesFuturos(atual.ate, estimativas.length);
+  const mesesExibidos = [...mesesRealizados, ...futuros];
+
+  return {
+    mesesExibidos,
+    realizados: [...realizados, ...futuros.map(() => null)],
+    anteriores: mesesExibidos.map((mes) => porMes.get(mesDoAnoAnterior(mes)) ?? null),
+    previsao: estimativas.length ? {
+      valores: [...mesesRealizados.map(() => null), ...estimativas],
+      ancora: { indice: realizados.length - 1, valor: realizados[realizados.length - 1] },
+    } : null,
   };
 }

@@ -1,13 +1,13 @@
 import { Cabecalho } from '@/components/Cabecalho';
 import { ComoInterpretar } from '@/components/ComoInterpretar';
-import { GraficoLinhas, Legenda } from '@/components/Graficos';
+import { GraficoLinhas, Legenda, type Serie } from '@/components/Graficos';
 import { GraficoPizza } from '@/components/GraficoPizza';
 import { listarAlertas } from '@/lib/alertas';
-import { cubo, periodo, serieMensal, total } from '@/lib/consultas';
+import { cubo, periodo, total } from '@/lib/consultas';
 import { prisma } from '@/lib/db';
-import { brl, brlc, meses, MES, rotMesLongo, rotPeriodo, sinal } from '@/lib/formato';
+import { brl, brlc, rotMes, rotMesLongo, rotPeriodo, sinal } from '@/lib/formato';
 import { LOCAL } from '@/lib/municipio';
-import { selecionarPeriodo } from '@/lib/periodo-painel';
+import { evolucaoDoPeriodo, selecionarPeriodo } from '@/lib/periodo-painel';
 
 type Variacao = { categoria: string; atual: number; anterior: number; diferenca: number; href: string };
 type SP = Promise<{ periodo?: string | string[] }>;
@@ -46,17 +46,25 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
   const ano = atual.ate.slice(0, 4);
   const anterior = comparacao.ate.slice(0, 4);
   const comparavel = comparacao.de >= cobertura.inicio;
-  const listaMeses = meses(atual.de, atual.ate);
-  const [hoje, antes, categorias, categoriasAnteriores, valores, valoresAnteriores, { alertas }, fontes] = await Promise.all([
+  const ultimoPeriodo = atual.ate === cobertura.fim;
+  const inicioSerie = ultimoPeriodo || !comparavel ? cobertura.inicio : comparacao.de;
+  const [hoje, antes, categorias, categoriasAnteriores, historico, { alertas }, fontes] = await Promise.all([
     total(atual),
     comparavel ? total(comparacao) : { qtd: 0, valor: 0 },
     cubo(atual, 'categoria'),
     comparavel ? cubo(comparacao, 'categoria') : [],
-    serieMensal(atual, listaMeses),
-    comparavel ? serieMensal(comparacao, meses(comparacao.de, comparacao.ate)) : [],
+    cubo({ de: inicioSerie, ate: atual.ate }, 'mes'),
     listarAlertas({ intervalo: atual }),
     cubo(atual, 'fonte'),
   ]);
+  const evolucao = evolucaoDoPeriodo(cobertura, atual, new Map(historico.map(({ chave, valor }) => [chave, valor])));
+  const series: Serie[] = [{ nome: 'Empenhado', valores: evolucao.realizados, cor: 'var(--s1)' }];
+  if (evolucao.anteriores.some((valor) => valor !== null)) {
+    series.push({ nome: 'Ano anterior', valores: evolucao.anteriores, cor: 'var(--s2)' });
+  }
+  if (evolucao.previsao) {
+    series.push({ nome: 'Previsão', cor: 'var(--accent)', tracejado: true, ...evolucao.previsao });
+  }
 
   const urlDespesas = (categoria?: string) => {
     const parametros = new URLSearchParams({ ...atual, dim: categoria ? 'credor' : 'categoria' });
@@ -113,13 +121,14 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
         </div>
         <div className="grade modulos-paineis">
           <section className="painel">
-            <h3>Evolução mensal</h3>
-            <Legenda itens={[{ nome: ano, cor: 'var(--s1)' }, ...(antes.qtd ? [{ nome: anterior, cor: 'var(--s2)' }] : [])]} />
-            <GraficoLinhas rotulo="Gasto empenhado por mês" rotulos={listaMeses.map((mes) => MES[Number(mes.slice(5)) - 1])}
-              ymin={Math.min(0, ...valores, ...(antes.qtd ? valoresAnteriores : []))} series={[
-                { nome: ano, valores, cor: 'var(--s1)' },
-                ...(antes.qtd ? [{ nome: anterior, valores: valoresAnteriores, cor: 'var(--s2)' }] : []),
-              ]} />
+            <div className="entre modulo-barra">
+              <h3>Evolução mensal</h3>
+              <a className="bt" href="/tendencias">Ver tendências <span aria-hidden="true">→</span></a>
+            </div>
+            <Legenda itens={series.map(({ nome, cor, tracejado }) => ({ nome, cor, traco: tracejado }))} />
+            <GraficoLinhas rotulo="Gasto empenhado por mês" rotulos={evolucao.mesesExibidos.map(rotMes)}
+              ymin={Math.min(0, ...series.flatMap(({ valores }) => valores.map((valor) => valor ?? 0)))} series={series} />
+            {evolucao.previsao && <p className="fonte">A linha tracejada estima os próximos três meses. A comparação usa o mesmo mês do ano anterior.</p>}
           </section>
           <section className="painel">
             <div className="entre modulo-barra"><h3>Maiores categorias</h3><a className="bt" href={urlDespesas()}>Ver despesas <span aria-hidden="true">→</span></a></div>
@@ -158,7 +167,7 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
       <ComoInterpretar topicos={[
         { titulo: 'Total empenhado', texto: 'É o valor comprometido com as despesas do período. O pagamento é uma etapa posterior à emissão do empenho.' },
         { titulo: 'Comparação com o ano anterior', texto: 'Os dois períodos cobrem os mesmos meses. O que mudou mostra as maiores diferenças em reais, inclusive quando uma categoria só tem despesa em um dos períodos.' },
-        { titulo: 'Gráficos e pontos de atenção', texto: 'A série mensal mostra quando os gastos variaram. A pizza mostra a participação das categorias. A lista de alertas destaca até três ocorrências recentes a conferir no período.' },
+        { titulo: 'Gráficos e pontos de atenção', texto: 'A série mensal mostra quando os gastos variaram. Se o recorte inclui o último mês da base e há histórico suficiente, a linha tracejada mostra a previsão dos três meses seguintes. A pizza mostra a participação das categorias. A lista de alertas destaca até três ocorrências recentes.' },
       ]} />
     </>
   );
