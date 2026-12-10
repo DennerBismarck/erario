@@ -8,24 +8,31 @@ Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas
 
 | Módulo | O que faz | Métodos |
 | --- | --- | --- |
-| Painel | Resume o ano, compara períodos equivalentes e mostra a evolução mensal e as maiores categorias | Business Intelligence |
-| Despesas | Filtra, agrupa, detalha e pagina os empenhos. Exporta a seleção em CSV | OLAP, esquema estrela e drill-down |
-| Tendências e Previsões | Analisa o histórico de uma categoria ou unidade e estima os próximos três meses quando há dados suficientes | Regressão linear, séries temporais, sazonalidade e teste retroativo |
+| Painel | Filtra por ano, trimestre ou mês. A evolução mensal compara os meses equivalentes do ano anterior e mostra até três meses previstos quando o recorte termina no último mês da base e há histórico suficiente | Business Intelligence e visão resumida da previsão |
+| Despesas | Filtra, agrupa e detalha os empenhos. Mostra 30 registros por página e exporta o recorte em CSV | OLAP, esquema estrela e drill-down |
+| Tendências e Previsões | Analisa o histórico por categoria ou unidade e detalha a estimativa, a faixa de previsão e o erro do teste retroativo | Regressão linear, séries temporais e sazonalidade |
 | Alertas | Aponta empenhos atípicos, possíveis duplicidades e meses acima do esperado | Mineração de dados e regras de conferência |
 | Apoio à Decisão | Compara alternativas em grupo, calcula o ranking e simula mudanças nos pesos | AHP, consistência e análise de sensibilidade |
-| Sobre | Reúne contexto acadêmico, tecnologias, fontes e contatos | — |
+| Sobre | Apresenta a ferramenta e reúne o guia de uso, os métodos, as fontes e os contatos da equipe | — |
 
-O acesso exige login. O perfil gestor cadastra estudos e registra avaliações. Gestor e controle interno podem marcar alertas como conferidos. O perfil leitura consulta os módulos.
+O acesso exige login. O perfil gestor atualiza os dados oficiais, cadastra estudos e registra avaliações. Gestor e controle interno podem marcar alertas como conferidos. O perfil leitura consulta os módulos. A interface se adapta a celular e desktop, com temas claro e escuro.
 
 ## Instalação e execução
 
-Requisitos locais: Node.js 20 ou superior, Docker com Compose e acesso à internet para as cargas oficiais. A partir da raiz de um checkout desta versão, execute:
+Este guia acompanha a branch `caico`. Use Node.js 20 ou superior, PostgreSQL e conexão à internet para as cargas oficiais. No Linux, o Docker Compose da raiz prepara um PostgreSQL local na porta `5441`.
 
 ```bash
 docker compose up -d
 cd app
-cp .env.example .env
-openssl rand -base64 32                    # copie o valor gerado para ERARIO_SEGREDO no .env
+[ -f .env ] || cp .env.example .env
+openssl rand -base64 32
+```
+
+Copie o valor gerado para `ERARIO_SEGREDO` no arquivo `app/.env`. Se já tiver um PostgreSQL, configure `DATABASE_URL` nesse arquivo e use o banco existente. No Docker Desktop para macOS ou Windows, para publicar a porta pelo Compose, retire `network_mode: host` e `command` do serviço `db` e defina `ports: ["127.0.0.1:5441:5432"]`.
+
+Continue no diretório `app` e substitua a senha do exemplo ao cadastrar o gestor.
+
+```bash
 npm ci
 npx prisma migrate deploy
 npm run dados:caico
@@ -33,17 +40,25 @@ npm run usuarios:criar -- gestor@exemplo.local "Gestor" gestor "escolha-uma-senh
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Abra [http://127.0.0.1:3000](http://127.0.0.1:3000). Para rodar em produção, execute `npm run build` e depois `npm start` no diretório `app`. O Compose usa PostgreSQL na porta local 5441. Configure `DATABASE_URL` no `.env` caso o banco esteja em outro endereço.
+Abra o Erário e entre com o e-mail e a senha que acabou de cadastrar. [Aplicação local](http://127.0.0.1:3000)
+
+## Hospedagem
+
+Para publicar o sistema completo, use um ambiente que execute o servidor Next.js em Node.js e tenha acesso a um PostgreSQL persistente. Configure `DATABASE_URL` e `ERARIO_SEGREDO` como segredos do ambiente de hospedagem. No diretório `app`, instale as dependências com `npm ci`, aplique as migrações e carregue os dados no banco de produção. O comando `npm run usuarios:criar` lê o arquivo `app/.env`, que deve apontar para o banco em que a conta será criada. Compile com `npm run build` e execute o servidor com `npm start`.
+
+O botão **Atualizar dados oficiais** executa um script no servidor com limite de 20 minutos. Para manter esse fluxo, confirme que a hospedagem permite executar o script a partir de `app` e comporta a duração da carga. [Implementação da atualização](app/src/app/despesas/carga.ts)
+
+O GitHub Pages hospeda arquivos estáticos. Ele serve para publicar uma página de apresentação ou os materiais acadêmicos. O login, as consultas ao banco, as avaliações e a atualização da base dependem do servidor do Erário. [Documentação do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 
 ## Demonstração acadêmica
 
 Com o banco configurado, execute `npm run dados:estudo-demo` no diretório `app` para cadastrar o estudo fictício de atendimento itinerante com duas avaliações. Abra **Apoio à Decisão → Demonstração AHP — Local para atendimento itinerante**. Na análise de sensibilidade, selecione **Custo operacional** e simule o peso de 35% para ver a mudança na liderança. É possível repetir o comando sem duplicar o estudo.
 
-O [relatório de funcionalidades](relatorio/funcionalidades.pdf) documenta o fluxo e os métodos. O [vídeo de demonstração](video/erario-demonstracao.webm) percorre os seis módulos com legendas.
+O relatório e o vídeo documentam o fluxo dos seis módulos e mostram o estudo de demonstração. As capturas registram a interface da época em que os materiais foram produzidos. [Relatório de funcionalidades](relatorio/funcionalidades.pdf) · [Vídeo de demonstração](video/erario-demonstracao.webm)
 
 ## Dados
 
-A carga `npm run dados:caico` lê a execução da despesa publicada no Portal da Transparência de Caicó, desde 2024 até o último mês encerrado. Repita o comando para atualizar. Como gestor, também é possível iniciar ou atualizar a carga em **Despesas → Importar dados oficiais**.
+A carga `npm run dados:caico` lê a execução da despesa publicada no Portal da Transparência de Caicó, desde 2024 até o último mês encerrado. Como gestor, você pode iniciar a atualização pelo botão **Atualizar dados oficiais**, em **Despesas → Importar dados oficiais**. A seção mostra o status da carga, e o Painel informa a última atualização e a cobertura da base.
 
 A carga `npm run dados:importar` continua disponível para os dados oficiais do TCE-RN. Use `npm run dados:atualizar` para consultar novamente o exercício corrente. Use bancos separados para as duas cargas oficiais, pois elas podem conter os mesmos empenhos. Empenhos antigos de planilha permanecem consultáveis.
 
@@ -65,4 +80,4 @@ npm test
 npm run build
 ```
 
-A plataforma usa Next.js, React, TypeScript, Prisma e PostgreSQL. [Documentação técnica e revisão dos materiais acadêmicos](app/README.md)
+A plataforma usa Next.js, React, TypeScript, Prisma e PostgreSQL. [Documentação técnica](app/README.md)
