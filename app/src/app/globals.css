@@ -24,8 +24,39 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { background: var(--bg); color: var(--fg); }
-body { font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+html { background: var(--bg); color: var(--fg); }
+body {
+  margin: 0;
+  min-height: 100svh;
+  isolation: isolate;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Fundo da aplicação, inspirado na malha dos gráficos do Erário. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 58rem 38rem at 5% 3%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 76%),
+    radial-gradient(ellipse 49rem 38rem at 105% 80%, color-mix(in srgb, var(--s1) 11%, transparent), transparent 82%);
+}
+body::after {
+  --linha-fundo: color-mix(in srgb, var(--accent) 11%, transparent);
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(var(--linha-fundo) 1px, transparent 1px), linear-gradient(90deg, var(--linha-fundo) 1px, transparent 1px);
+  background-position: center top;
+  background-size: 42px 42px;
+  mask-image: linear-gradient(160deg, #000, rgb(0 0 0 / .45) 56%, transparent 90%);
+}
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
 h2 { font-size: clamp(1.55rem, 1.3rem + 1vw, 2rem); }
 h3 { font-size: 1.12rem; }
@@ -159,7 +190,7 @@ td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .badge.bad { background: var(--bad-soft); color: var(--bad); }
 
 /* Botões e filtros */
-.bt { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 6px 12px; font-weight: 500; font-size: .9rem; text-align: center; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+.bt { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 6px 12px; font-weight: 500; font-size: .9rem; text-align: center; }
 .bt:hover { border-color: var(--accent); }
 .bt.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 a.bt { text-decoration: none; }
@@ -224,7 +255,6 @@ a.pizza-item:hover { background: var(--surface-2); }
 .sens-legenda .traco { flex: 0 0 16px; }
 .conclusoes { display: grid; gap: 6px; margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
 footer.wrap { padding-block: 0 32px; font-size: .82rem; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Next: componentes adicionais */
 .graf .hit { fill: var(--fg); fill-opacity: 0; }
@@ -233,7 +263,6 @@ footer.wrap { padding-block: 0 32px; font-size: .82rem; color: var(--muted); }
 .botoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .vazio { padding: 24px; text-align: center; color: var(--muted); }
 :root { --font-display: var(--f-display), 'Inter', system-ui, sans-serif; --font-body: var(--f-body), system-ui, -apple-system, sans-serif; --font-mono: var(--f-mono), ui-monospace, Menlo, monospace; }
-body { margin: 0; }
 
 .contatos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
 .contatos li { display: grid; align-content: start; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; font-size: .95rem; overflow-wrap: anywhere; }
@@ -243,7 +272,7 @@ body { margin: 0; }
 .painel h4 { margin: 8px 0; font-size: .95rem; }
 
 /* Entrada do Erário */
-.pagina-publica { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; }
+.pagina-publica { display: grid; grid-template-rows: 1fr auto; }
 .pagina-publica > main.wrap { width: 100%; align-items: center; }
 .pagina-publica > footer.wrap { width: 100%; text-align: center; }
 .login {
@@ -377,6 +406,42 @@ caption { text-align: left; padding: 8px 0; }
 .interpretar[open] > summary::after { transform: rotate(225deg); }
 .interpretar > .resumo { padding-bottom: 16px; }
 .interpretar dd { max-width: 76ch; }
+
+/* Transições de entrada e feedback dos controles. */
+.carregando { display: flex; align-items: center; gap: 10px; }
+.carregando::before {
+  content: "";
+  width: .95rem;
+  height: .95rem;
+  flex: none;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes entrada-suave {
+    from { opacity: .72; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  main.wrap > :is(.cab, .cab-modulo, .login, .estudos-barra, .estudos-exemplo, .kpis) {
+    animation: entrada-suave 240ms ease-out;
+  }
+  .interpretar[open] > .resumo { animation: entrada-suave 180ms ease-out; }
+  .carregando::before { animation: girar 850ms linear infinite; }
+  .interpretar > summary::after, .modulo-barra .bt > span[aria-hidden="true"] { transition: transform 170ms ease-out; }
+  .bt, .menu a, .painel-item, .alerta-item, a.kpi, a.pizza-item, .estudo-cartao {
+    transition: background-color 170ms ease-out, border-color 170ms ease-out, color 170ms ease-out, box-shadow 170ms ease-out, transform 170ms ease-out;
+  }
+  .bt:not(:disabled):active { transform: translateY(1px); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .estudo-cartao:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgb(8 35 32 / .09); }
+  .modulo-barra .bt:hover > span[aria-hidden="true"] { transform: translateX(3px); }
+}
 
 @media (max-width: 700px) {
   .login { width: min(100%, 500px); grid-template-columns: minmax(0, 1fr); }
