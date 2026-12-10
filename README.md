@@ -4,6 +4,27 @@ Sistema de Apoio à Decisão para explorar os gastos públicos de Caicó/RN. O E
 
 Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas de Informação da UFRN/CERES. Desenvolvido por Denner Bismarck de Lucena França e Stênio Éric Barrêto da Costa, com orientação do Prof. Flavius Gorgônio.
 
+## Telas do projeto
+
+[![Painel de Caicó com indicadores de gastos, comparação mensal com o ano anterior, previsão e distribuição por categoria](docs/imagens/painel.webp)](docs/imagens/painel.webp)
+
+| Despesas | Apoio à Decisão |
+| --- | --- |
+| [![Filtros de despesas, total empenhado e gráficos por grupo e por mês](docs/imagens/despesas.webp)](docs/imagens/despesas.webp) | [![Ranking AHP, pesos dos critérios e simulação de sensibilidade do estudo de atendimento itinerante](docs/imagens/apoio-a-decisao.webp)](docs/imagens/apoio-a-decisao.webp) |
+
+<details>
+<summary>Ver mais telas</summary>
+
+| Tendências e Previsões | Alertas |
+| --- | --- |
+| [![Série histórica dos gastos e cartões com a estimativa e a faixa de previsão para cada mês](docs/imagens/tendencias.webp)](docs/imagens/tendencias.webp) | [![Lista de alertas e motivo, impacto estimado e empenhos relacionados à ocorrência selecionada](docs/imagens/alertas.webp)](docs/imagens/alertas.webp) |
+
+| Sobre | Login |
+| --- | --- |
+| [![Apresentação do Erário e guia de uso dos módulos](docs/imagens/sobre.webp)](docs/imagens/sobre.webp) | [![Tela de login com a marca do Erário e o formulário de acesso](docs/imagens/login.webp)](docs/imagens/login.webp) |
+
+</details>
+
 ## Módulos
 
 | Módulo | O que faz | Métodos |
