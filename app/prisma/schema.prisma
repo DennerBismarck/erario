@@ -13,7 +13,7 @@ datasource db {
 /// Jurisdicionado do TCE-RN (prefeitura, fundo municipal...)
 model Jurisdicionado {
   id          Int      @id // identificadorUnidade do TCE-RN
-  codigo      String   // codigoOrgao, ex.: PMIPUEIRA
+  codigo      String   // codigoOrgao, ex.: PMCAICO
   nome        String
   cnpj        String?
   municipio   String
