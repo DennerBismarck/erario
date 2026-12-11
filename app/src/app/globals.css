@@ -272,6 +272,8 @@ details[open] > summary { margin-bottom: 12px; }
   .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filtros-previsao { grid-template-columns: minmax(0, 1fr); }
   .empenhos table { min-width: 800px; }
-  .previsao :is(th, td) { padding-right: 0; }
-  .previsao :is(th, td).n { padding-left: 6px; }
+  table { font-size: .95rem; }
+  thead th, thead th.n { white-space: normal; }
+  .rolagem:not(.empenhos) :is(th, td) { padding-right: 0; }
+  .rolagem:not(.empenhos) :is(th, td).n { padding-left: 8px; }
 }
