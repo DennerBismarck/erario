@@ -1,27 +1,23 @@
-import { MarcaErario } from '@/components/MarcaErario';
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { FormLogin } from './FormLogin';
-import { LOCAL } from '@/lib/municipio';
+import { MUNICIPIO } from '@/lib/municipio';
+
+export const metadata: Metadata = { title: 'Entrar' };
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ volta?: string }> }) {
   const { volta } = await searchParams;
   const n = await prisma.usuario.count();
   return (
     <div className="login">
-      <section className="login-identidade" aria-label="Sobre o Erário">
-        <MarcaErario />
-        <div className="login-apresentacao">
-          <p className="login-local">{LOCAL}</p>
-          <p className="login-titulo">Análise dos gastos públicos</p>
-          <p>Acompanhe despesas, investigue alertas e compare alternativas para orientar decisões.</p>
-        </div>
+      <section aria-labelledby="titulo-login">
+        <h1 id="titulo-login">Entrar</h1>
+        {n === 0 ? <p className="aviso">Nenhum usuário cadastrado. Solicite acesso à equipe responsável.</p> : <FormLogin volta={volta ?? '/'} />}
       </section>
-      <section className="login-acesso" aria-labelledby="titulo-login">
-        <div className="cab">
-          <h1 id="titulo-login">Entrar</h1>
-          {n > 0 && <p className="muted">Use o e-mail e a senha da sua conta no Erário.</p>}
-        </div>
-        {n === 0 ? <p className="indicio">Nenhum usuário cadastrado. Solicite acesso à equipe responsável.</p> : <FormLogin volta={volta ?? '/'} />}
+      <section className="login-texto" aria-labelledby="sobre-login">
+        <h2 id="sobre-login">Para onde vai o dinheiro de {MUNICIPIO.nome}</h2>
+        <p>O Erário lê os empenhos publicados pela Prefeitura e pelos fundos municipais, mostra o que subiu e o que caiu e separa os lançamentos que pedem conferência.</p>
+        <p>Quando há uma escolha difícil pela frente, ele também ajuda a comparar as opções.</p>
       </section>
     </div>
   );

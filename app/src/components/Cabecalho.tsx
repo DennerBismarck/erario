@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 
-export function Cabecalho({ titulo, descricao, destaque, children }: {
-  titulo: string; descricao: string; destaque?: boolean; children?: ReactNode;
+export function Cabecalho({ titulo, descricao, children }: {
+  titulo: ReactNode; descricao?: ReactNode; children?: ReactNode;
 }) {
-  const texto = <><h2>{titulo}</h2><p className="muted">{descricao}</p></>;
-  if (!destaque) return <header className="cab">{texto}</header>;
-
   return (
-    <header className="painel cab-modulo">
-      <div className="cab">{texto}</div>
+    <header className="cab">
+      <div className="cab-texto">
+        <h1>{titulo}</h1>
+        {descricao && <p>{descricao}</p>}
+      </div>
       {children}
     </header>
   );

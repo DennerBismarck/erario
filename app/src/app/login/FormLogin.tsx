@@ -6,7 +6,7 @@ export function FormLogin({ volta }: { volta: string }) {
   const [erro, acao, enviando] = useActionState(entrar, '');
   const [senhaVisivel, setSenhaVisivel] = useState(false);
   return (
-    <form action={acao} className="campos login-formulario" aria-busy={enviando}>
+    <form action={acao} className="campos" aria-busy={enviando}>
       <input type="hidden" name="volta" value={volta} />
       <div className="login-campo">
         <label htmlFor="email">E-mail</label>
@@ -21,7 +21,7 @@ export function FormLogin({ volta }: { volta: string }) {
           </button>
         </div>
       </div>
-      {erro && <p className="login-erro" role="alert">{erro}</p>}
+      {erro && <p className="aviso erro" role="alert">{erro}</p>}
       <button className="bt pri" type="submit" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
     </form>
   );

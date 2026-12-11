@@ -1,11 +1,17 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AvaliacaoEstudo } from '@/components/AvaliacaoEstudo';
+import { Cabecalho } from '@/components/Cabecalho';
 import { ComoInterpretar } from '@/components/ComoInterpretar';
 import { Sensibilidade } from '@/components/Sensibilidade';
 import { sessao } from '@/lib/auth';
 import { carregarEstudo, carregarExemplo, type Analise } from '@/lib/estudos';
 import { num, pct } from '@/lib/formato';
+
+export const metadata: Metadata = { title: 'Estudo' };
+
+const lista = new Intl.ListFormat('pt-BR');
 
 function Matriz({ titulo, nomes, dados, pesos }: { titulo: string; nomes: string[]; dados: number[][]; pesos?: number[] }) {
   return (
@@ -50,100 +56,86 @@ export default async function EstudoPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <Link className="estudo-voltar" href="/apoio-a-decisao"><span aria-hidden="true">←</span> Voltar aos estudos</Link>
-      <header className="painel estudos-exemplo estudo-cabecalho">
-        <div className="estudo-texto">
-          {exemplo && <span className="badge estudo-ficticio">Exemplo fictício</span>}
-          <h2>{estudo.titulo}</h2>
-          <p className="muted">{estudo.objetivo}</p>
-        </div>
-        <dl className="estudo-indicadores">
+      <Link className="voltar" href="/apoio-a-decisao">Voltar aos estudos</Link>
+      <Cabecalho titulo={estudo.titulo} descricao={estudo.objetivo}>
+        <dl className="numeros">
           <div><dt>Critérios</dt><dd>{criterios.length}</dd></div>
           <div><dt>Alternativas</dt><dd>{alternativas.length}</dd></div>
           <div><dt>Avaliações</dt><dd>{decisores.length}</dd></div>
         </dl>
-        {decisores.length > 0 && <p className="muted estudo-participantes"><strong>Quem avaliou</strong> {decisores.map((d) => d.nome).join(' · ')}</p>}
-      </header>
+        {(exemplo || decisores.length > 0) && <p className="muted">
+          {exemplo && 'Exemplo com dados fictícios. '}
+          {decisores.length > 0 && `Quem avaliou: ${lista.format(decisores.map((d) => d.nome))}.`}
+        </p>}
+      </Cabecalho>
 
       {!resultado && (
-        <section className="painel" aria-labelledby="estudo-pendente">
-          <div className="estudo-texto">
-            <h3 id="estudo-pendente">Aguardando a primeira avaliação</h3>
-            <p className="muted">O ranking e os pesos dos critérios aparecem após o registro das primeiras comparações.</p>
-          </div>
-          <dl className="resumo estudo-opcoes">
-            <div><dt>Critérios</dt><dd>{nomes.join(' · ')}</dd></div>
-            <div><dt>Alternativas</dt><dd>{alternativas.join(' · ')}</dd></div>
+        <section className="secao prosa" aria-labelledby="estudo-pendente">
+          <h2 id="estudo-pendente">Aguardando a primeira avaliação</h2>
+          <p>O ranking e os pesos dos critérios aparecem depois que alguém registra as comparações.</p>
+          <dl className="definicoes">
+            <div><dt>Critérios</dt><dd>{lista.format(nomes)}</dd></div>
+            <div><dt>Alternativas</dt><dd>{lista.format(alternativas)}</dd></div>
           </dl>
         </section>
       )}
 
-      {podeAvaliar && <details className="painel estudo-secao" open={!resultado}>
+      {podeAvaliar && <details open={!resultado}>
         <summary>Registrar avaliação par a par</summary>
         <AvaliacaoEstudo id={codigo} criterios={criterios} alternativas={alternativas} />
       </details>}
 
       {resultado && primeiro && (
         <>
-          <div className="grade estudo-resultados">
-            <section className="painel" aria-labelledby="estudo-ranking">
-              <div className="estudo-texto">
-                <h3 id="estudo-ranking">Ranking das alternativas</h3>
-                <p className="muted">Pontuação obtida por cada opção nas comparações.</p>
-              </div>
-              <div className="estudo-destaque">
-                {recomendado ? <><span className="fonte">Alternativa recomendada</span><strong>{alternativas[primeiro.indice]}</strong></>
-                  : <strong>{consistente ? 'Empate na liderança' : 'Ranking provisório'}</strong>}
-              </div>
-              <ol className="estudo-pontuacoes" role="list">
+          <div className="colunas iguais">
+            <section className="secao" aria-labelledby="estudo-ranking">
+              <div className="secao-topo"><h2 id="estudo-ranking">Ranking das alternativas</h2></div>
+              <p className="resultado-frase">
+                {recomendado ? `${alternativas[primeiro.indice]} é a alternativa recomendada.`
+                  : consistente ? 'Empate na liderança.' : 'Ranking provisório: há comparações a revisar.'}
+              </p>
+              <ol className="barras" role="list">
                 {resultado.sintese.ranking.map((r, i) => (
                   <li key={r.indice}>
-                    <span className="estudo-posicao">{i + 1}º</span>
-                    <span>{alternativas[r.indice]}</span>
-                    <strong className="num">{pct(r.valor)}</strong>
-                    <span className="estudo-medida" aria-hidden="true"><span style={{ width: `${r.valor * 100}%` }} /></span>
+                    <span>{i + 1}º {alternativas[r.indice]}</span>
+                    <span className="num">{pct(r.valor)}</span>
+                    <span className="barra" aria-hidden="true"><span style={{ width: `${r.valor * 100}%` }} /></span>
                   </li>
                 ))}
               </ol>
             </section>
-            <section className="painel" aria-labelledby="estudo-pesos">
-              <div className="estudo-texto">
-                <h3 id="estudo-pesos">Pesos dos critérios</h3>
-                <p className="muted">Quanto maior o peso, maior a influência do critério na escolha.</p>
-              </div>
-              <dl className="estudo-pesos">
+            <section className="secao" aria-labelledby="estudo-pesos">
+              <div className="secao-topo"><h2 id="estudo-pesos">Pesos dos critérios</h2></div>
+              <dl className="barras">
                 {nomes.map((nome, i) => ({ nome, peso: resultado.grupo.pesos[i] })).sort((a, b) => b.peso - a.peso).map(({ nome, peso }) => (
                   <div key={nome}>
                     <dt>{nome}</dt>
-                    <dd className="num">{pct(peso)}
-                      <span className="estudo-medida" aria-hidden="true"><span style={{ width: `${peso * 100}%` }} /></span>
-                    </dd>
+                    <dd className="num">{pct(peso)}</dd>
+                    <span className="barra" aria-hidden="true"><span style={{ width: `${peso * 100}%` }} /></span>
                   </div>
                 ))}
               </dl>
-              <div className="estudo-consistencia estudo-texto">
-                <div className="entre">
-                  <strong>Consistência dos critérios</strong>
-                  <span className="num">{pct(Math.max(0, resultado.grupo.cr))}</span>
-                </div>
-                <p className="fonte">{consistente ? 'As comparações estão dentro do limite de 10%.' : 'Revise as matrizes com razão de consistência acima de 10%.'}</p>
-              </div>
+              <p className="muted">
+                Consistência dos critérios: {pct(Math.max(0, resultado.grupo.cr))}. {consistente ? 'Todas as comparações ficaram dentro do limite de 10%.' : 'Revise as matrizes com razão de consistência acima de 10%.'}
+              </p>
             </section>
           </div>
           <Sensibilidade pesos={resultado.grupo.pesos} prioridades={resultado.prioridades} criterios={nomes} alternativas={alternativas} inicial={resultado.grupo.pesos.indexOf(Math.max(...resultado.grupo.pesos))} />
-          <details className="painel estudo-secao">
+          <details>
             <summary>Demonstrar cálculo AHP</summary>
-            <p>Cada coluna é dividida pela sua soma. A média das linhas fornece as prioridades. Avaliações em grupo são combinadas por média geométrica dos julgamentos.</p>
-            <h4>Critérios</h4>
+            <div className="campos">
+            <p className="prosa">Cada coluna é dividida pela sua soma. A média das linhas fornece as prioridades. Avaliações em grupo são combinadas por média geométrica dos julgamentos.</p>
+            <h3>Critérios</h3>
             <Calculo nomes={nomes} analise={resultado.grupo} />
-            <p className="fonte">{resultado.individuais.map((m, i) => `${decisores[i].nome}: ${pct(Math.max(0, m.cr))}`).join(' · ')}</p>
+            <p className="fonte">{resultado.individuais.map((m, i) => `${decisores[i].nome}: ${pct(Math.max(0, m.cr))}`).join('; ')}.</p>
             {resultado.locais.map((m, i) => (
               <div className="campos" key={nomes[i]}>
-                <h4>{nomes[i]}</h4>
+                <h3>{nomes[i]}</h3>
                 {m.tipo === 'par' ? <><Calculo nomes={alternativas} analise={m} /><p className="fonte">Razão de consistência de {pct(Math.max(0, m.cr))}.</p></>
-                  : <p>Prioridades normalizadas dos dados: {alternativas.map((a, j) => `${a} ${pct(m.pesos[j])}`).join(' · ')}.</p>}
+                  : <p>Prioridades normalizadas dos dados: {alternativas.map((a, j) => `${a} ${pct(m.pesos[j])}`).join('; ')}.</p>}
               </div>
             ))}
+            </div>
           </details>
         </>
       )}

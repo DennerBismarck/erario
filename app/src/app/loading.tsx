@@ -1,3 +1,3 @@
 export default function Loading() {
-  return <p className="painel carregando muted" role="status">Carregando…</p>;
+  return <p className="vazio" role="status">Carregando…</p>;
 }

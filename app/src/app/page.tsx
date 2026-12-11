@@ -5,8 +5,8 @@ import { GraficoPizza } from '@/components/GraficoPizza';
 import { listarAlertas } from '@/lib/alertas';
 import { cubo, periodo, total } from '@/lib/consultas';
 import { prisma } from '@/lib/db';
-import { brl, brlc, rotMes, rotMesLongo, rotPeriodo, sinal } from '@/lib/formato';
-import { LOCAL } from '@/lib/municipio';
+import { brlc, brlFrase, rotMes, rotMesLongo, rotPeriodo, sinal } from '@/lib/formato';
+import { MUNICIPIO } from '@/lib/municipio';
 import { evolucaoDoPeriodo, selecionarPeriodo } from '@/lib/periodo-painel';
 
 type Variacao = { categoria: string; atual: number; anterior: number; diferenca: number; href: string };
@@ -14,15 +14,15 @@ type SP = Promise<{ periodo?: string | string[] }>;
 
 function ListaVariacoes({ titulo, itens }: { titulo: string; itens: Variacao[] }) {
   return (
-    <div className="painel-lista-grupo">
-      <h4>{titulo}</h4>
-      {itens.length ? <ul className="painel-lista">
+    <div className="sub">
+      <h3>{titulo}</h3>
+      {itens.length ? <ul className="linhas">
         {itens.map(({ categoria, atual, anterior, diferenca, href }) => (
           <li key={categoria}>
-            <a className="painel-item" href={href}>
+            <a className="linha" href={href}>
               <strong>{categoria}</strong>
               <span className="num">{diferenca > 0 ? '+' : '−'}{brlc(Math.abs(diferenca))}</span>
-              <small>{brlc(anterior)} → {brlc(atual)}</small>
+              <small>de {brlc(anterior)} para {brlc(atual)}</small>
             </a>
           </li>
         ))}
@@ -58,12 +58,13 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
     cubo(atual, 'fonte'),
   ]);
   const evolucao = evolucaoDoPeriodo(cobertura, atual, new Map(historico.map(({ chave, valor }) => [chave, valor])));
-  const series: Serie[] = [{ nome: 'Empenhado', valores: evolucao.realizados, cor: 'var(--s1)' }];
+  const series: Serie[] = [];
   if (evolucao.anteriores.some((valor) => valor !== null)) {
-    series.push({ nome: 'Ano anterior', valores: evolucao.anteriores, cor: 'var(--s2)' });
+    series.push({ nome: 'Um ano antes', valores: evolucao.anteriores, cor: 'var(--ref)' });
   }
+  series.push({ nome: 'Empenhado', valores: evolucao.realizados, cor: 'var(--s1)' });
   if (evolucao.previsao) {
-    series.push({ nome: 'Previsão', cor: 'var(--accent)', tracejado: true, ...evolucao.previsao });
+    series.push({ nome: 'Previsão', cor: 'var(--s1)', tracejado: true, ...evolucao.previsao });
   }
 
   const urlDespesas = (categoria?: string) => {
@@ -87,87 +88,82 @@ export default async function Painel({ searchParams }: { searchParams: SP }) {
   const aumentos = variacoes.filter(({ diferenca }) => diferenca > 0).sort((a, b) => b.diferenca - a.diferenca).slice(0, 3);
   const quedas = variacoes.filter(({ diferenca }) => diferenca < 0).sort((a, b) => a.diferenca - b.diferenca).slice(0, 3);
   const abertos = alertas.filter((a) => a.status === 'aberto');
-  const recentes = [...abertos].sort((a, b) => b.mes.localeCompare(a.mes) || b.impacto - a.impacto).slice(0, 3);
+  const recentes = [...abertos].sort((a, b) => b.mes.localeCompare(a.mes) || b.impacto - a.impacto).slice(0, 5);
+
+  const nomePeriodo = rotPeriodo(atual.de, atual.ate);
+  const quando = atual.de === `${ano}-01` && atual.ate === `${ano}-12` ? `Em ${ano}`
+    : atual.de === atual.ate ? `Em ${nomePeriodo}` : `De ${nomePeriodo}`;
 
   return (
     <>
-      <Cabecalho destaque titulo="Painel" descricao={`Acompanhe os gastos empenhados em ${LOCAL} e compare com o mesmo período do ano anterior.`}>
-        <div className="painel-periodo" aria-label="Período e atualização">
-          <form className="painel-periodo-filtro" action="/">
-            <div className="campo-periodo">
-              <label htmlFor="periodo-painel">Período</label>
-              <select id="periodo-painel" name="periodo" defaultValue={selecionado.id} key={selecionado.id} disabled={!cobertura.temDados}>
-                {anos.map(({ ano, recortes }) => <optgroup label={String(ano)} key={ano}>
-                  {recortes.map((recorte) => <option key={recorte.id} value={recorte.id}>{recorte.nome}</option>)}
-                </optgroup>)}
-              </select>
-            </div>
-            <button className="bt pri" type="submit" disabled={!cobertura.temDados}>Aplicar período</button>
-          </form>
-          <dl className="painel-periodo-meta">
-            <div><dt>Última atualização</dt><dd>{ultimaCarga?.fim
-              ? <time dateTime={ultimaCarga.fim.toISOString()}>{ultimaCarga.fim.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Fortaleza' })}</time>
-              : 'Nenhuma carga concluída registrada'}</dd></div>
-            <div><dt>Cobertura da base</dt><dd>{cobertura.temDados ? rotPeriodo(cobertura.inicio, cobertura.fim) : 'Sem dados oficiais'}</dd></div>
-          </dl>
-        </div>
+      <Cabecalho titulo={hoje.qtd ? `${quando}, ${MUNICIPIO.nome} empenhou ${brlFrase(hoje.valor)}.` : 'Painel'}>
+        <form className="periodo" action="/">
+          <label htmlFor="periodo-painel">Período</label>
+          <div className="periodo-campo">
+            <select id="periodo-painel" name="periodo" defaultValue={selecionado.id} key={selecionado.id} disabled={!cobertura.temDados}>
+              {anos.map(({ ano, recortes }) => <optgroup label={String(ano)} key={ano}>
+                {recortes.map((recorte) => <option key={recorte.id} value={recorte.id}>{recorte.nome}</option>)}
+              </optgroup>)}
+            </select>
+            <button className="bt pri" type="submit" disabled={!cobertura.temDados}>Aplicar</button>
+          </div>
+          <p className="fonte">
+            {cobertura.temDados ? `A base cobre de ${rotPeriodo(cobertura.inicio, cobertura.fim)}` : 'A base ainda não tem dados oficiais'}
+            {ultimaCarga?.fim && <>{' '}e foi atualizada em <time dateTime={ultimaCarga.fim.toISOString()}>{ultimaCarga.fim.toLocaleDateString('pt-BR', { timeZone: 'America/Fortaleza' })}</time></>}.
+          </p>
+        </form>
+        {hoje.qtd > 0 && <dl className="numeros">
+          <div><dt>No mesmo período de {anterior}</dt><dd>{antes.qtd ? brlc(antes.valor) : 'Sem dados'}</dd></div>
+          {antes.valor > 0 && <div><dt>Diferença</dt><dd>{hoje.valor >= antes.valor ? '+' : '−'}{brlc(Math.abs(hoje.valor - antes.valor))} ({sinal(hoje.valor / antes.valor - 1)})</dd></div>}
+          <div><dt>Alertas a conferir</dt><dd><a href={urlAlertas()}>{abertos.length}</a></dd></div>
+        </dl>}
       </Cabecalho>
-      {!hoje.qtd ? <p className="painel vazio">Nenhum empenho disponível para o período.</p> : <>
-        <div className="kpis">
-          <div className="kpi kpi-destaque"><span className="rot">Empenhado no período</span><span className="v">{brlc(hoje.valor)}</span><span className="d muted">{rotPeriodo(atual.de, atual.ate)}</span></div>
-          <div className="kpi"><span className="rot">Mesmo período de {anterior}</span><span className="v">{antes.qtd ? brlc(antes.valor) : 'Sem dados'}</span>{antes.valor > 0 && <span className="d">{sinal(hoje.valor / antes.valor - 1)} em {ano}</span>}</div>
-          <div className="kpi"><span className="rot">Categoria com maior aumento</span><span className="v">{aumentos[0] ? brlc(aumentos[0].diferenca) : '—'}</span><span className="d muted">{aumentos[0]?.categoria ?? 'Sem aumento comparável'}</span></div>
-          <a className="kpi" href={urlAlertas()}><span className="rot">Pontos de atenção</span><span className="v">{abertos.length}</span><span className="d muted">A conferir no período</span></a>
-        </div>
-        <div className="grade modulos-paineis">
-          <section className="painel">
-            <div className="entre modulo-barra">
-              <h3>Evolução mensal</h3>
-              <a className="bt" href="/tendencias">Ver tendências <span aria-hidden="true">→</span></a>
-            </div>
-            <Legenda itens={series.map(({ nome, cor, tracejado }) => ({ nome, cor, traco: tracejado }))} />
-            <GraficoLinhas rotulo="Gasto empenhado por mês" rotulos={evolucao.mesesExibidos.map(rotMes)}
+      {!hoje.qtd ? <p className="vazio">Nenhum empenho disponível para o período.</p> : <>
+        <div className="colunas">
+          <section className="secao" aria-labelledby="evolucao-painel">
+            <div className="secao-topo"><h2 id="evolucao-painel">Evolução mensal</h2><a href="/tendencias">Ver tendências</a></div>
+            <Legenda itens={series.map(({ nome, cor, tracejado }) => ({ nome, cor, tracejado }))} />
+            <GraficoLinhas rotulo="Gasto empenhado por mês" rotulos={evolucao.mesesExibidos.map(rotMes)} altura={400}
               ymin={Math.min(0, ...series.flatMap(({ valores }) => valores.map((valor) => valor ?? 0)))} series={series} />
-            {evolucao.previsao && <p className="fonte">A linha tracejada estima os próximos três meses. A comparação usa o mesmo mês do ano anterior.</p>}
+            {evolucao.previsao && <p className="fonte">A linha tracejada estima os próximos três meses.</p>}
           </section>
-          <section className="painel">
-            <div className="entre modulo-barra"><h3>Maiores categorias</h3><a className="bt" href={urlDespesas()}>Ver despesas <span aria-hidden="true">→</span></a></div>
-            <GraficoPizza rotulo="Distribuição das despesas por categoria" limite={7} rotuloDemais="Demais categorias"
-              itens={categorias.map((c) => ({ ...c, href: urlDespesas(c.chave) }))} />
+          <section className="secao" aria-labelledby="mudancas-painel">
+            <div className="secao-topo"><h2 id="mudancas-painel">O que mudou?</h2></div>
+            {antes.qtd ? <>
+              <p className="muted">Em relação a {rotPeriodo(comparacao.de, comparacao.ate)}.</p>
+              <ListaVariacoes titulo="Maiores aumentos" itens={aumentos} />
+              <ListaVariacoes titulo="Maiores quedas" itens={quedas} />
+            </> : <p className="vazio">Sem dados do mesmo período de {anterior} para comparar.</p>}
           </section>
         </div>
 
-        <div className="grade modulos-paineis">
-          <section className="painel" aria-labelledby="mudancas-painel">
-            <h3 id="mudancas-painel">O que mudou?</h3>
-            {antes.qtd ? <>
-              <p className="muted">Variação em reais em relação a {rotPeriodo(comparacao.de, comparacao.ate)}.</p>
-              <div className="painel-variacoes">
-                <ListaVariacoes titulo="Maiores aumentos" itens={aumentos} />
-                <ListaVariacoes titulo="Maiores quedas" itens={quedas} />
-              </div>
-            </> : <p className="vazio">Sem dados do mesmo período de {anterior} para comparar.</p>}
+        <div className="colunas">
+          <section className="secao" aria-labelledby="categorias-painel">
+            <div className="secao-topo"><h2 id="categorias-painel">Maiores categorias</h2><a href={urlDespesas()}>Ver despesas</a></div>
+            <GraficoPizza rotulo="Distribuição das despesas por categoria" limite={7} rotuloDemais="Demais categorias"
+              itens={categorias.map((c) => ({ ...c, href: urlDespesas(c.chave) }))} />
           </section>
-          <section className="painel" aria-labelledby="alertas-painel">
-            <div className="entre modulo-barra"><h3 id="alertas-painel">Alertas recentes</h3><a className="bt" href={urlAlertas()}>Ver alertas do período <span aria-hidden="true">→</span></a></div>
-            {recentes.length ? <ul className="painel-lista">
+          <section className="secao" aria-labelledby="alertas-painel">
+            <div className="secao-topo"><h2 id="alertas-painel">Alertas recentes</h2><a href={urlAlertas()}>Ver alertas do período</a></div>
+            {recentes.length ? <ul className="linhas">
               {recentes.map((alerta) => (
                 <li key={alerta.chave}>
-                  <a className="painel-item" href={urlAlertas(alerta.chave)}>
-                    <span><strong>{alerta.titulo}</strong><small>{rotMesLongo(alerta.mes)} · {alerta.categoria}</small><small>{alerta.metodo}</small></span>
-                    <span className="num">{brl(alerta.impacto)}<small>Impacto</small></span>
+                  <a className="linha" href={urlAlertas(alerta.chave)}>
+                    <strong>{alerta.titulo}</strong>
+                    <span className="num">{brlc(alerta.impacto)}</span>
+                    <small>{alerta.categoria}, {rotMesLongo(alerta.mes)}</small>
                   </a>
                 </li>
               ))}
             </ul> : <p className="vazio">Nenhum alerta a conferir no período.</p>}
           </section>
         </div>
-        <p className="fonte">{fontes.map((f) => f.rotulo).join(' · ')}. A cobertura depende dos registros publicados.</p>
+        <p className="fonte">Fonte: {fontes.map((f) => f.rotulo).join(' e ')}. A cobertura depende dos registros publicados.</p>
       </>}
       <ComoInterpretar topicos={[
         { titulo: 'Total empenhado', texto: 'É o valor comprometido com as despesas do período. O pagamento é uma etapa posterior à emissão do empenho.' },
         { titulo: 'Comparação com o ano anterior', texto: 'Os dois períodos cobrem os mesmos meses. O que mudou mostra as maiores diferenças em reais, inclusive quando uma categoria só tem despesa em um dos períodos.' },
-        { titulo: 'Gráficos e pontos de atenção', texto: 'A série mensal mostra quando os gastos variaram. Se o recorte inclui o último mês da base e há histórico suficiente, a linha tracejada mostra a previsão dos três meses seguintes. A pizza mostra a participação das categorias. A lista de alertas destaca até três ocorrências recentes.' },
+        { titulo: 'Gráficos e alertas', texto: 'A linha verde é o gasto do período e a cinza, o mesmo mês do ano anterior. Se o período vai até o último mês da base e há histórico suficiente, a linha tracejada prevê os três meses seguintes. A pizza mostra quanto cada categoria pesa, e a lista traz até cinco alertas recentes.' },
       ]} />
     </>
   );

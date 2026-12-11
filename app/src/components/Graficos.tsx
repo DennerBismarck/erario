@@ -11,7 +11,7 @@ function teto(v: number) {
   for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (v <= m * e) return m * e;
   return 10 * e;
 }
-const passoRotulos = (n: number, plot: number) => Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plot / 52))));
+const passoRotulos = (n: number, plot: number) => Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plot / 62))));
 
 function useLargura() {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,13 +33,15 @@ export type Serie = {
   cor: string;
   tracejado?: boolean;
   ancora?: { indice: number; valor: number };
+  /** Limites inferior e superior por posição: vira uma área clara atrás da linha. */
+  faixa?: { inf: (number | null)[]; sup: (number | null)[] };
 };
 
 export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo = 'Gráfico de linhas' }: { series: Serie[]; rotulos: string[]; altura?: number; ymin?: number; rotulo?: string }) {
   const [ref, W] = useLargura();
-  const H = altura, m = { l: 56, r: 24, t: 12, b: 28 };
+  const H = altura, m = { l: 64, r: 24, t: 12, b: 30 };
   const n = rotulos.length;
-  const vals = series.flatMap((s) => s.valores.filter((v): v is number => v != null));
+  const vals = series.flatMap((s) => [...s.valores, ...(s.faixa?.sup ?? [])].filter((v): v is number => v != null));
   const ymax = teto(Math.max(...vals, ymin + 1));
   const X = (i: number) => m.l + (n === 1 ? 0 : (i * (W - m.l - m.r)) / (n - 1));
   const Y = (v: number) => H - m.b - ((v - ymin) / (ymax - ymin)) * (H - m.t - m.b);
@@ -51,10 +53,15 @@ export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo 
   const passo = passoRotulos(n, W - m.l - m.r);
   rotulos.forEach((r, i) => { if ((i % passo === 0 && n - 1 - i >= passo) || i === n - 1) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(r)}</text>`; });
   series.forEach((se) => {
+    if (!se.faixa) return;
+    const pontos = (limite: (number | null)[]) => limite.flatMap((v, i) => (v == null ? [] : [`${X(i).toFixed(1)},${Y(v).toFixed(1)}`]));
+    s += `<polygon points="${[...pontos(se.faixa.sup), ...pontos(se.faixa.inf).reverse()].join(' ')}" fill="${se.cor}" fill-opacity=".16"/>`;
+  });
+  series.forEach((se) => {
     let d = '', abre = true, ult = -1;
     se.valores.forEach((v, i) => { if (v == null) { abre = true; return; } d += `${abre ? 'M' : 'L'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; abre = false; ult = i; });
     if (d && se.ancora) d = `M${X(se.ancora.indice).toFixed(1)},${Y(se.ancora.valor).toFixed(1)}L${d.slice(1)}`;
-    s += `<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="2" ${se.tracejado ? 'stroke-dasharray="6 5"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="2.5" ${se.tracejado ? 'stroke-dasharray="6 5"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
     if (ult >= 0) {
       s += `<circle cx="${X(ult)}" cy="${Y(se.valores[ult]!)}" r="4" fill="${se.cor}" stroke="var(--surface)" stroke-width="2"/>`;
     }
@@ -69,7 +76,7 @@ export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo 
 
 export function GraficoColunas({ valores, rotulos, altura = 190, destaque = -1, marcas = [], rotulo = 'Gasto mês a mês' }: { valores: number[]; rotulos: string[]; altura?: number; destaque?: number; marcas?: { i: number; valor: number; tracejado?: boolean }[]; rotulo?: string }) {
   const [ref, W] = useLargura();
-  const H = altura, m = { l: 56, r: 16, t: 12, b: 28 };
+  const H = altura, m = { l: 64, r: 10, t: 12, b: 30 };
   const n = valores.length;
   const ymin = Math.min(0, ...valores);
   const ymax = teto(Math.max(...valores, 1));
@@ -114,11 +121,15 @@ export function Dicas() {
   return <div id="dica" ref={ref} role="tooltip" hidden />;
 }
 
-export function Legenda({ itens }: { itens: { nome: string; cor?: string; traco?: boolean; solido?: boolean }[] }) {
+export function Legenda({ itens }: { itens: { nome: string; cor: string; tracejado?: boolean; area?: boolean }[] }) {
   return (
     <div className="legenda">
       {itens.map((x) => (
-        <span key={x.nome}>{x.traco ? <i className={`traco${x.solido ? ' solido' : ''}`} style={{ borderColor: x.cor }} /> : <i className="ponto" style={{ background: x.cor }} />}{x.nome}</span>
+        <span key={x.nome}>
+          {x.area ? <i className="ponto" style={{ background: x.cor, opacity: 0.3 }} aria-hidden="true" />
+            : <i className={`traco${x.tracejado ? ' tracejado' : ''}`} style={{ borderColor: x.cor }} aria-hidden="true" />}
+          {x.nome}
+        </span>
       ))}
     </div>
   );

@@ -8,11 +8,8 @@ type ItemPizza = {
   qtd?: number;
 };
 
-const CORES = [
-  'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)',
-  '#7559c8', '#087c92', '#be4150', '#96865e', '#4d8d34',
-  '#7b72aa', '#a45b37', '#497292', '#598f85', '#a16a9a', '#788593',
-];
+// sete cores distinguíveis; da oitava fatia em diante, cinza, com o nome na legenda
+const CORES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)'];
 const CENTRO = 100;
 const RAIO = 96;
 
@@ -42,7 +39,7 @@ export function GraficoPizza({ itens, rotulo, limite, rotuloDemais }: {
     const percentual = item.valor > 0 ? pct(item.valor / total) : null;
     const dica = [item.rotulo, brl(item.valor), percentual, item.qtd === undefined ? null : `${item.qtd} empenhos`]
       .filter((texto) => texto !== null).join('\n');
-    return { ...item, percentual, dica, cor: item.valor > 0 ? CORES[i % CORES.length] : 'var(--muted)' };
+    return { ...item, percentual, dica, cor: item.valor > 0 ? CORES[i] ?? 'var(--resto)' : 'var(--fg)' };
   });
   const fatias = legenda.filter((item) => item.valor > 0);
   let acumulado = 0;
@@ -73,7 +70,8 @@ export function GraficoPizza({ itens, rotulo, limite, rotuloDemais }: {
               <>
                 <span className="ponto" aria-hidden="true" style={{ background: item.cor }} />
                 <span>{item.rotulo}</span>
-                <span className="num">{brlc(item.valor)}{item.percentual && <small>{item.percentual}</small>}</span>
+                <span className="num muted">{item.percentual}</span>
+                <span className="num">{brlc(item.valor)}</span>
               </>
             );
             return (

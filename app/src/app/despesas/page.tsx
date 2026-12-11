@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Prisma } from '@prisma/client';
 import Link from 'next/link';
 import { GraficoColunas } from '@/components/Graficos';
@@ -12,6 +13,8 @@ import { CargaOficial } from '@/components/CargaOficial';
 import { sessao } from '@/lib/auth';
 import { fonteDaBase, limiteCargaAtiva } from '@/lib/carga';
 import { prisma } from '@/lib/db';
+
+export const metadata: Metadata = { title: 'Despesas' };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -58,16 +61,27 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
   const filtroDaDim = DIMENSOES[dim].filtro;
   const rot = (l: { chave: string; rotulo: string }) => (dim === 'fonte' ? l.rotulo : dim === 'grupo' ? NOME_GRUPO[l.chave as keyof typeof NOME_GRUPO] : dim === 'mes' ? rotMes(l.chave) : l.rotulo);
   const mesesTodos = meses(per.inicio, per.fim);
+  const carga = gestao && <CargaOficial
+    fonte={rotuloFonte(fonteOficial?.fonte ?? FONTE_PORTAL)}
+    carregado={!!fonteOficial}
+    ativa={ultima?.status === 'executando' && ultima.inicio > limiteCargaAtiva()}
+    ultima={ultima ? {
+      status: ultima.status,
+      resumo: ultima.resumo,
+      data: ultima.inicio.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Fortaleza' }),
+    } : null}
+  />;
   return (
     <>
-      <Cabecalho destaque titulo="Despesas" descricao={`Explore os empenhos por categoria, unidade ou credor. Período selecionado: ${rotPeriodo(f.de!, f.ate!)}.`}>
-        <dl className="modulo-indicadores">
+      <Cabecalho titulo="Despesas" descricao={`Empenhos de ${rotPeriodo(f.de!, f.ate!)}, por categoria, unidade ou credor.`}>
+        <dl className="numeros">
           <div><dt>Total empenhado</dt><dd>{brl(tot.valor)}</dd></div>
-          <div><dt>Empenhos no recorte</dt><dd>{contagem(tot.qtd)}</dd></div>
+          <div><dt>Empenhos</dt><dd>{contagem(tot.qtd)}</dd></div>
         </dl>
       </Cabecalho>
-      <section className="painel modulo-filtros" aria-label="Filtros">
-        <h3>Filtrar despesas</h3>
+      {!fonteOficial && carga}
+      <section className="filtros-faixa" aria-labelledby="h-filtros">
+        <h2 id="h-filtros">Filtrar despesas</h2>
         <form className="filtros" action="/despesas">
           <label htmlFor="f-de">De<select id="f-de" name="de" defaultValue={f.de}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
           <label htmlFor="f-ate">Até<select id="f-ate" name="ate" defaultValue={f.ate}>{mesesTodos.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</select></label>
@@ -75,7 +89,7 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
           <label htmlFor="f-uo">Unidade<select id="f-uo" name="uo" defaultValue={f.uo ?? ''}><option value="">Todas</option>{op.uos.map((u) => <option key={u.id} value={u.id}>{u.nome} ({u.codigo})</option>)}</select></label>
           <label htmlFor="f-cr">Credor<select id="f-cr" name="cr" defaultValue={f.cr ?? ''}><option value="">Todos</option>{op.creds.map((c) => <option key={c.id} value={c.id}>{c.rotulo}</option>)}</select></label>
           <label htmlFor="f-dim">Agrupar por<select id="f-dim" name="dim" defaultValue={dim}>{DIMS_GRUPO.map((d) => <option key={d} value={d}>{DIMENSOES[d].nome}</option>)}</select></label>
-          <details className="filtros-avancados" open={!!(f.g || f.sf || f.fo || f.j)}>
+          <details open={!!(f.g || f.sf || f.fo || f.j)}>
             <summary>Filtros avançados</summary>
             <div className="filtros">
               <label>Órgão<select name="j" defaultValue={f.j ?? ''}><option value="">Todos</option>{op.jur.map((j) => <option key={j.id} value={j.id}>{j.nome}</option>)}</select></label>
@@ -86,29 +100,19 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
           </details>
           <div className="botoes">
             <button className="bt pri" type="submit">Aplicar</button>
-            <Link className="bt" href="/despesas">Limpar</Link>
-            <a className="bt modulo-acao-final" href={url(f, dim).replace('/despesas?', '/despesas/exportar?')}>Exportar CSV</a>
+            <Link href="/despesas">Limpar</Link>
+            <a href={url(f, dim).replace('/despesas?', '/despesas/exportar?')}>Exportar CSV</a>
           </div>
         </form>
         {chips.length > 0 && (
           <div className="lin">{chips.map(({ k, rot: r }) => (
-            <span key={k} className="chip">{ROT_FILTRO[k]}: {r}<a href={url({ ...f, [k]: undefined }, dim)} aria-label={`Remover filtro ${ROT_FILTRO[k]}`} style={{ textDecoration: 'none', padding: '0 8px' }}>×</a></span>
+            <span key={k} className="filtro-ativo">{ROT_FILTRO[k]}: {r}<a href={url({ ...f, [k]: undefined }, dim)} aria-label={`Remover filtro ${ROT_FILTRO[k]}`}>×</a></span>
           ))}</div>
         )}
       </section>
-      {gestao && <CargaOficial
-        fonte={rotuloFonte(fonteOficial?.fonte ?? FONTE_PORTAL)}
-        carregado={!!fonteOficial}
-        ativa={ultima?.status === 'executando' && ultima.inicio > limiteCargaAtiva()}
-        ultima={ultima ? {
-          status: ultima.status,
-          resumo: ultima.resumo,
-          data: ultima.inicio.toLocaleString('pt-BR', { timeZone: 'America/Fortaleza' }),
-        } : null}
-      />}
-      <div className="grade">
-        <section className="painel" aria-labelledby="h-grupo">
-          <h3 id="h-grupo">Por {DIMENSOES[dim].nome.toLowerCase()}</h3>
+      <div className="colunas iguais">
+        <section className="secao" aria-labelledby="h-grupo">
+          <div className="secao-topo"><h2 id="h-grupo">Por {DIMENSOES[dim].nome.toLowerCase()}</h2></div>
           <GraficoPizza rotulo={`Distribuição das despesas por ${DIMENSOES[dim].nome.toLowerCase()}`} limite={15} rotuloDemais="Demais itens"
             itens={linhas.map((l) => ({
               ...l,
@@ -116,30 +120,31 @@ export default async function Despesas({ searchParams }: { searchParams: SP }) {
               href: filtroDaDim && prox ? url({ ...f, [filtroDaDim]: l.chave }, prox) : undefined,
             }))} />
         </section>
-        <section className="painel" aria-labelledby="h-mm">
-          <h3 id="h-mm">Mês a mês (R$)</h3>
-          <GraficoColunas valores={serie} rotulos={lista.map(rotMes)} />
+        <section className="secao" aria-labelledby="h-mm">
+          <div className="secao-topo"><h2 id="h-mm">Mês a mês</h2></div>
+          <GraficoColunas valores={serie} rotulos={lista.map(rotMes)} altura={250} />
         </section>
       </div>
-      <section className="painel" aria-labelledby="h-emp">
-        <div className="entre">
-          <h3 id="h-emp">Empenhos</h3>
-          {tot.qtd > 0 && <span className="muted peq">{contagem(deslocamento + 1)} a {contagem(deslocamento + registros.length)} de {contagem(tot.qtd)} empenhos</span>}
+      <section className="secao" aria-labelledby="h-emp">
+        <div className="secao-topo">
+          <h2 id="h-emp">Empenhos</h2>
+          {tot.qtd > 0 && <span className="muted">{contagem(deslocamento + 1)} a {contagem(deslocamento + registros.length)} de {contagem(tot.qtd)} empenhos</span>}
         </div>
-        {paginas > 1 && <nav className="lin modulo-paginacao" aria-label="Paginação de empenhos">
-          {pagina > 2 && <Link className="bt" href={urlPagina(1)} prefetch={false}>Primeira</Link>}
-          {pagina > 1 && <Link className="bt" href={urlPagina(pagina - 1)} rel="prev" prefetch={false}>Anterior</Link>}
-          <span className="muted peq">Página {contagem(pagina)} de {contagem(paginas)}</span>
-          {pagina < paginas && <Link className="bt" href={urlPagina(pagina + 1)} rel="next" prefetch={false}>Próxima</Link>}
-          {pagina < paginas - 1 && <Link className="bt" href={urlPagina(paginas)} prefetch={false}>Última</Link>}
-        </nav>}
-        {registros.length ? <div className="rolagem modulo-tabela" role="region" aria-label="Tabela paginada de empenhos" tabIndex={0}><table>
+        {registros.length ? <div className="rolagem empenhos" role="region" aria-label="Tabela paginada de empenhos" tabIndex={0}><table>
           <thead><tr><th>Data</th><th>Empenho</th><th>Credor</th><th>Unidade</th><th>Categoria</th><th className="n">Empenhado</th></tr></thead>
           <tbody>{registros.map((e) => (
-            <tr key={e.id} data-dica={rotuloFonte(e.fonte)}><td>{dataBR(e.data)}</td><td className="mono">{e.numero}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="n">{brl(Number(e.valor))}</td></tr>
+            <tr key={e.id} data-dica={rotuloFonte(e.fonte)}><td className="data">{dataBR(e.data)}</td><td className="data">{e.numero}</td><td>{e.credor}</td><td>{e.unidade}</td><td>{e.categoria}</td><td className="n">{brl(Number(e.valor))}</td></tr>
           ))}</tbody>
         </table></div> : <p className="vazio">Nenhum empenho encontrado para os filtros selecionados.</p>}
-        <p className="fonte">A exportação inclui a fonte e a subfunção de cada empenho. Os documentos de pessoas físicas aparecem mascarados.</p>
+        {paginas > 1 && <nav className="paginas" aria-label="Paginação de empenhos">
+          <span className="muted">Página {contagem(pagina)} de {contagem(paginas)}</span>
+          {pagina > 2 && <Link href={urlPagina(1)} prefetch={false}>Primeira</Link>}
+          {pagina > 1 && <Link href={urlPagina(pagina - 1)} rel="prev" prefetch={false}>Anterior</Link>}
+          {pagina < paginas && <Link href={urlPagina(pagina + 1)} rel="next" prefetch={false}>Próxima</Link>}
+          {pagina < paginas - 1 && <Link href={urlPagina(paginas)} prefetch={false}>Última</Link>}
+        </nav>}
+        <p className="fonte">O CSV exportado traz também a fonte e a subfunção de cada empenho. Documentos de pessoas físicas aparecem mascarados.</p>
+        {fonteOficial && carga}
       </section>
       <ComoInterpretar topicos={[
         { titulo: 'Total e agrupamento', texto: 'O total soma os empenhos que atendem aos filtros. Agrupar muda a forma de distribuir esse total por categoria, unidade, credor ou outra dimensão.' },

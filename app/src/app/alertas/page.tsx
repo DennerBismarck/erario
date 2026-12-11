@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { Cabecalho } from '@/components/Cabecalho';
@@ -8,6 +9,8 @@ import { exigirPerfil, sessao } from '@/lib/auth';
 import { filtroDe } from '@/lib/consultas';
 import { prisma } from '@/lib/db';
 import { brl, brlc, dataBR, rotMesLongo, rotPeriodo } from '@/lib/formato';
+
+export const metadata: Metadata = { title: 'Alertas' };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -29,41 +32,39 @@ async function conferir(chave: string, marcado: boolean) {
 function Detalhe({ alerta: a, podeConferir }: { alerta: Alerta; podeConferir: boolean }) {
   const extra = a.extra;
   return (
-    <section className="painel alerta-detalhe" id="detalhe-alerta" aria-labelledby="titulo-alerta" tabIndex={-1}>
-      <a className="bt alerta-voltar" href="#lista-alertas">← Voltar à lista</a>
-      <div className="alerta-resumo">
-        <div className="cab">
-          <span className={`badge ${a.status === 'verificado' ? 'ok' : 'alerta-aberto'}`}>{a.status === 'verificado' ? 'Conferido' : 'A conferir'}</span>
-          <h3 id="titulo-alerta">{a.titulo}</h3>
-          <p className="muted peq">{rotMesLongo(a.mes)} · {a.categoria} · {a.unidade}</p>
+    <section className="secao alerta-detalhe" id="detalhe-alerta" aria-labelledby="titulo-alerta" tabIndex={-1}>
+      <a className="alerta-voltar" href="#lista-alertas">Voltar à lista</a>
+      {a.status === 'verificado' && <p className="carimbo">Conferido</p>}
+      <div className="cab">
+        <div className="sub">
+          <h2 id="titulo-alerta">{a.titulo}</h2>
+          <p>{a.categoria}, {rotMesLongo(a.mes)}</p>
+          <p className="muted">{a.unidade}</p>
         </div>
-        <dl className="modulo-indicadores">
+        <dl className="numeros">
           <div><dt>Impacto estimado</dt><dd>{brl(a.impacto)}</dd></div>
         </dl>
       </div>
-      <div className="cab">
-        <h4>Por que apareceu</h4>
-        <p>{a.metodo}.</p>
-        {a.tipo === 'atipico' && extra?.mediana !== undefined && <p>Mediana do credor nessa categoria e unidade de {brl(extra.mediana)}, com {extra.n} empenhos analisados.</p>}
-        {a.tipo === 'mes' && extra?.real !== undefined && <p>Empenhado de {brl(extra.real)}, ante {brl(extra.previsto!)} previstos e limite de {brl(extra.limite!)}.</p>}
+      <div className="sub prosa">
+        <h3>Por que apareceu</h3>
+        {a.tipo === 'atipico' && extra?.mediana !== undefined && <p>A mediana do credor nessa categoria e unidade é {brl(extra.mediana)}, em {extra.n} empenhos analisados.</p>}
+        {a.tipo === 'mes' && extra?.real !== undefined && <p>O mês teve {brl(extra.real)} empenhados. O modelo previa {brl(extra.previsto!)} e aceitava até {brl(extra.limite!)}.</p>}
+        <p className={a.tipo === 'duplicidade' ? undefined : 'muted'}>{a.metodo}.</p>
       </div>
-      {a.itens.length > 0 && <div className="cab">
-        <h4>Empenhos relacionados</h4>
-        <ul className="alertas alerta-empenhos">
+      {a.itens.length > 0 && <div className="sub">
+        <h3>Empenhos relacionados</h3>
+        <ul className="linhas alerta-empenhos">
           {a.itens.map((e) => (
-            <li key={e.id}>
-              <div className="entre">
-                <strong>Empenho {e.numero}</strong>
-                <span className="num">{brl(e.valor)}</span>
-              </div>
-              <p className="fonte">{dataBR(e.data)}</p>
-              <p>{e.justificativa.slice(0, 140)}</p>
+            <li key={e.id} className="linha">
+              <strong>Empenho {e.numero}</strong>
+              <span className="num">{brl(e.valor)}</span>
+              <small>{dataBR(e.data)}. {e.justificativa.length > 140 ? `${e.justificativa.slice(0, 140).trimEnd()}…` : e.justificativa}</small>
             </li>
           ))}
         </ul>
       </div>}
       {podeConferir && <form action={conferir.bind(null, a.chave, a.status !== 'verificado')}>
-        <button className="bt" type="submit">{a.status === 'verificado' ? 'Reabrir' : 'Marcar como conferido'}</button>
+        <button className={a.status === 'verificado' ? 'bt' : 'bt pri'} type="submit">{a.status === 'verificado' ? 'Reabrir' : 'Marcar como conferido'}</button>
       </form>}
     </section>
   );
@@ -86,39 +87,37 @@ export default async function Alertas({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      <Cabecalho destaque titulo="Alertas" descricao="Confira possíveis duplicidades, empenhos atípicos e gastos mensais acima do esperado.">
-        <dl className="modulo-indicadores">
-          <div><dt>A conferir no período</dt><dd>{alertas.length - conferidos}</dd></div>
-          <div><dt>Conferidos no período</dt><dd>{conferidos}</dd></div>
+      <Cabecalho titulo="Alertas" descricao="Possíveis duplicidades, empenhos atípicos e meses com gasto acima do esperado. Cada um pede uma olhada nos documentos.">
+        <dl className="numeros">
+          <div><dt>A conferir</dt><dd>{alertas.length - conferidos}</dd></div>
+          <div><dt>Conferidos</dt><dd>{conferidos}</dd></div>
         </dl>
       </Cabecalho>
-      <section className="painel modulo-barra" aria-label="Período de avaliação">
-        <h3>Período de avaliação</h3>
-        <div className="lin">
-          {intervalo ? <>
-            <p>Alertas de {rotPeriodo(intervalo.de, intervalo.ate)}.</p>
-            <Link className="bt" href="/alertas">Ver janelas recentes</Link>
-          </> : JANELAS.map((n) => <Link key={n} className="bt" aria-current={n === janela ? 'true' : undefined} href={`/alertas?m=${n}`}>{n === 1 ? 'Último mês' : `${n} meses`}</Link>)}
-        </div>
-      </section>
+      <nav className="janelas" aria-label="Período de avaliação">
+        <strong>Período de avaliação</strong>
+        {intervalo ? <>
+          <span>{rotPeriodo(intervalo.de, intervalo.ate)}</span>
+          <Link href="/alertas">Ver janelas recentes</Link>
+        </> : JANELAS.map((n) => <Link key={n} aria-current={n === janela ? 'true' : undefined} href={`/alertas?m=${n}`}>{n === 1 ? 'Último mês' : `${n} meses`}</Link>)}
+      </nav>
       {sel ? (
-        <div className="grade alertas-grade">
-          <section className="painel" id="lista-alertas" aria-labelledby="ocorrencias" tabIndex={-1}>
-            <h3 id="ocorrencias">Ocorrências do período</h3>
-            {alertas.length ? <ul className="alertas">{alertas.map((a) => (
+        <div className="alertas-grade">
+          <section className="secao" id="lista-alertas" aria-labelledby="ocorrencias" tabIndex={-1}>
+            <h2 id="ocorrencias">Ocorrências do período</h2>
+            {alertas.length ? <ul className="linhas alertas-lista">{alertas.map((a) => (
               <li key={a.chave}>
-                <Link href={urlAlerta(a.chave)} prefetch={false} className="alerta-item" aria-current={a.chave === sel.chave ? 'true' : undefined}>
+                <Link href={urlAlerta(a.chave)} prefetch={false} className="linha" aria-current={a.chave === sel.chave ? 'true' : undefined}>
                   <strong>{a.titulo}</strong>
-                  <span className="peq muted alerta-item-contexto">{a.categoria} · {rotMesLongo(a.mes)}</span>
-                  <span className={`badge ${a.status === 'verificado' ? 'ok' : 'alerta-aberto'}`}>{a.status === 'verificado' ? 'Conferido' : 'A conferir'}</span>
                   <span className="num">{brlc(a.impacto)}</span>
+                  <small>{a.categoria}, {rotMesLongo(a.mes)}</small>
+                  {a.status === 'verificado' && <span className="situacao ok">Conferido</span>}
                 </Link>
               </li>
-            ))}</ul> : <p className="muted">Nenhuma ocorrência no período selecionado.</p>}
+            ))}</ul> : <p className="vazio">Nenhuma ocorrência no período selecionado.</p>}
           </section>
           <Detalhe alerta={sel} podeConferir={s?.perfil === 'gestor' || s?.perfil === 'controle'} />
         </div>
-      ) : <p className="painel vazio">Nenhum ponto de atenção {intervalo ? 'no período selecionado' : rotJanela(janela)}.</p>}
+      ) : <p className="vazio">Nenhum ponto de atenção {intervalo ? 'no período selecionado' : rotJanela(janela)}.</p>}
       <ComoInterpretar topicos={[
         { titulo: 'Por que um alerta aparece', texto: 'Possíveis duplicidades indicam lançamentos semelhantes em datas próximas. Um empenho atípico fica acima do padrão histórico do credor. Um mês acima do esperado excede o limite estimado para o recorte.' },
         { titulo: 'Valor em destaque', texto: 'O impacto ajuda a priorizar a conferência. Consulte o motivo e os empenhos relacionados para entender o cálculo em cada ocorrência.' },
