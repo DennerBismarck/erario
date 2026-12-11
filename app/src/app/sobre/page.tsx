@@ -59,7 +59,7 @@ export default function Sobre() {
     <>
       <div className="prosa">
         <h1>Sobre o Erário</h1>
-        <p>O Erário ajuda gestores e equipes de controle interno a acompanhar as despesas de {LOCAL}. Ele reúne os empenhos municipais, mostra onde os gastos crescem e permite comparar alternativas para uma decisão.</p>
+        <p>O Erário ajuda gestores e equipes de controle interno a acompanhar as despesas de um município. Ele reúne os empenhos, mostra onde os gastos crescem e permite comparar alternativas para uma decisão. Os dados de exemplo são de {LOCAL}.</p>
         <p>É um projeto da disciplina {DISCIPLINA.codigo} {DISCIPLINA.nome}, do curso de Sistemas de Informação da UFRN.</p>
         <nav className="janelas" aria-label="Nesta página">
           <a href="#como-usar">Como usar</a>

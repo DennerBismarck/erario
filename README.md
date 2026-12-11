@@ -1,6 +1,6 @@
 # Erário
 
-Sistema de Apoio à Decisão para explorar os gastos públicos de Caicó/RN. O Erário organiza os empenhos da Prefeitura e dos fundos municipais de Saúde e Assistência Social para apoiar gestores e equipes de controle interno.
+Sistema de Apoio à Decisão para explorar os gastos públicos de um município. O Erário organiza os empenhos da Prefeitura e dos fundos municipais de Saúde e Assistência Social para apoiar gestores e equipes de controle interno. Os dados de exemplo são de Caicó/RN.
 
 Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas de Informação da UFRN/CERES. Desenvolvido por Denner Bismarck de Lucena França e Stênio Éric Barrêto da Costa, com orientação do Prof. Flavius Gorgônio.
 
@@ -81,7 +81,7 @@ O relatório e o vídeo documentam o fluxo dos seis módulos e mostram o estudo 
 
 A carga `npm run dados:caico` lê a execução da despesa publicada no Portal da Transparência de Caicó, desde 2024 até o último mês encerrado. Como gestor, você pode iniciar a atualização pelo botão **Atualizar dados oficiais**, em **Despesas → Importar dados oficiais**. A seção mostra o status da carga, e o Painel informa a última atualização e a cobertura da base.
 
-A carga `npm run dados:importar` continua disponível para os dados oficiais do TCE-RN. Use `npm run dados:atualizar` para consultar novamente o exercício corrente. Use bancos separados para as duas cargas oficiais, pois elas podem conter os mesmos empenhos. Empenhos antigos de planilha permanecem consultáveis.
+A carga `npm run dados:importar` continua disponível para os dados oficiais do TCE-RN. Use `npm run dados:atualizar` para consultar novamente o exercício corrente. Use bancos separados para as duas cargas oficiais, pois elas podem conter os mesmos empenhos. Para usar outro município do RN, troque os dados de `app/src/lib/municipio.ts` e execute `npm run dados:importar` em um banco novo. A carga `dados:caico` só funciona com Caicó. Empenhos antigos de planilha permanecem consultáveis.
 
 Os dados públicos são não auditados. A cobertura depende do que os órgãos publicam. Os alertas servem para orientar uma conferência. Consulte as fontes oficiais nos links a seguir. [Portal da Transparência de Caicó](https://transparencia.e-publica.net/epublica-portal/#/caico/portal?entidade=1540) · [Dados Abertos do TCE-RN](https://apidadosabertos.tce.rn.gov.br/)
 

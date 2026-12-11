@@ -7,7 +7,6 @@ import { Menu } from '@/components/Menu';
 import { DISCIPLINA } from '@/lib/equipe';
 import { NOME_PERFIL, sessao } from '@/lib/auth';
 import { sair } from './login/acoes';
-import { LOCAL } from '@/lib/municipio';
 import './globals.css';
 
 const titulos = Bitter({ subsets: ['latin'], weight: ['600', '700'], variable: '--f-display' });
@@ -15,7 +14,7 @@ const corpo = Source_Sans_3({ subsets: ['latin'], weight: ['400', '600', '700'],
 
 export const metadata: Metadata = {
   title: { default: 'Erário', template: '%s | Erário' },
-  description: `Apoio à decisão sobre os gastos públicos de ${LOCAL} com dados abertos`,
+  description: 'Apoio à decisão sobre os gastos públicos municipais, com dados abertos',
 };
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="topo">
           {s && <a className="atalho-conteudo" href="#conteudo">Ir para o conteúdo</a>}
           <div className="wrap topo-barra">
-            <Link className="topo-marca" href="/" aria-label="Erário, ir para o Painel"><MarcaErario legenda={`Gastos públicos de ${LOCAL}`} /></Link>
+            <Link className="topo-marca" href="/" aria-label="Erário, ir para o Painel"><MarcaErario legenda="Gastos públicos municipais" /></Link>
             {s && <form action={sair} className="sessao">
               <span>{s.nome}, perfil {NOME_PERFIL[s.perfil].toLowerCase()}</span>
               <button type="submit">Sair</button>

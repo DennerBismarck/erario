@@ -1,5 +1,5 @@
 /*
- * Município analisado. Para usar o Erário em outra prefeitura do RN, troque estes dados e rode a carga de novo
+ * Município dos dados de exemplo. Para usar o Erário em outra prefeitura do RN, troque estes dados e rode a carga de novo
  * (npm run dados:importar). Os identificadores vêm de InformacoesBasicasApi/JurisdicionadosTCE, na API do TCE-RN,
  * e o código do IBGE, de servicodados.ibge.gov.br/api/v1/localidades.
  */

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { FormLogin } from './FormLogin';
-import { MUNICIPIO } from '@/lib/municipio';
 
 export const metadata: Metadata = { title: 'Entrar' };
 
@@ -15,7 +14,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         {n === 0 ? <p className="aviso">Nenhum usuário cadastrado. Solicite acesso à equipe responsável.</p> : <FormLogin volta={volta ?? '/'} />}
       </section>
       <section className="login-texto" aria-labelledby="sobre-login">
-        <h2 id="sobre-login">Para onde vai o dinheiro de {MUNICIPIO.nome}</h2>
+        <h2 id="sobre-login">Para onde vai o dinheiro público</h2>
         <p>O Erário lê os empenhos publicados pela Prefeitura e pelos fundos municipais, mostra o que subiu e o que caiu e separa os lançamentos que pedem conferência.</p>
         <p>Quando há uma escolha difícil pela frente, ele também ajuda a comparar as opções.</p>
       </section>
