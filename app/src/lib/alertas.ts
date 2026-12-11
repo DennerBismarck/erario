@@ -35,6 +35,11 @@ function alternativasDaChave(chave: string) {
 type Calculo = { quando: number; alertas: Omit<Alerta, 'status' | 'nota'>[]; limites: Limites; lista: string[]; inicioModeloMes: string | null };
 let cache: Calculo | null = null;
 
+/** Descarta o cálculo guardado: a base mudou depois de uma carga. */
+export function limparCacheAlertas() {
+  cache = null;
+}
+
 /**
  * Calcula os alertas de todo o histórico. Os modelos usam todos os meses carregados; quem
  * escolhe o que aparece é a janela de avaliação, em listarAlertas.
