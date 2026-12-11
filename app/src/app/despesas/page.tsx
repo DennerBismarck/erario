@@ -15,6 +15,8 @@ import { fonteDaBase, limiteCargaAtiva } from '@/lib/carga';
 import { prisma } from '@/lib/db';
 
 export const metadata: Metadata = { title: 'Despesas' };
+/** Tempo da atualização dos dados na hospedagem, em segundos. */
+export const maxDuration = 300;
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

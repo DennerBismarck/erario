@@ -65,9 +65,14 @@ Abra o Erário e entre com o e-mail e a senha que acabou de cadastrar. [Aplicaç
 
 ## Hospedagem
 
-Para publicar o sistema completo, use um ambiente que execute o servidor Next.js em Node.js e tenha acesso a um PostgreSQL persistente. Configure `DATABASE_URL` e `ERARIO_SEGREDO` como segredos do ambiente de hospedagem. No diretório `app`, instale as dependências com `npm ci`, aplique as migrações e carregue os dados no banco de produção. O comando `npm run usuarios:criar` lê o arquivo `app/.env`, que deve apontar para o banco em que a conta será criada. Compile com `npm run build` e execute o servidor com `npm start`.
+O Erário precisa de um servidor Node.js e de um PostgreSQL. Uma opção gratuita é a Vercel com um banco Neon:
 
-O botão **Atualizar dados oficiais** executa um script no servidor com limite de 20 minutos. Para manter esse fluxo, confirme que a hospedagem permite executar o script a partir de `app` e comporta a duração da carga. [Implementação da atualização](app/src/app/despesas/carga.ts)
+1. Crie o banco na mesma região das funções e aplique as migrações com `npx prisma migrate deploy`, usando o endereço direto (sem *pooler*).
+2. Carregue os dados com `npm run dados:caico` e crie os usuários com `npm run usuarios:criar`.
+3. Crie o projeto na Vercel com `app` como diretório raiz.
+4. Defina `DATABASE_URL` (endereço com *pooler*) e `ERARIO_SEGREDO` nas variáveis de ambiente.
+
+O botão **Atualizar dados oficiais** funciona na hospedagem quando a base vem do Portal da Transparência. A carga do TCE-RN grava arquivos em disco e deve ser executada em um computador. [Implementação da atualização](app/src/app/despesas/carga.ts)
 
 O GitHub Pages hospeda arquivos estáticos. Ele serve para publicar uma página de apresentação ou os materiais acadêmicos. O login, as consultas ao banco, as avaliações e a atualização da base dependem do servidor do Erário. [Documentação do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 

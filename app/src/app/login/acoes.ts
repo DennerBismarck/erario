@@ -10,7 +10,7 @@ export async function entrar(_: unknown, form: FormData): Promise<string> {
   const u = await prisma.usuario.findUnique({ where: { email } });
   if (!u || !conferirSenha(senha, u.senhaHash)) return 'E-mail ou senha incorretos.';
   const horas = 12;
-  (await cookies()).set(COOKIE, assinar({ uid: u.id, nome: u.nome, perfil: u.perfil as Perfil, exp: Date.now() + horas * 3600e3 }), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: horas * 3600 });
+  (await cookies()).set(COOKIE, assinar({ uid: u.id, nome: u.nome, perfil: u.perfil as Perfil, exp: Date.now() + horas * 3600e3 }), { httpOnly: true, secure: Boolean(process.env.VERCEL), sameSite: 'lax', path: '/', maxAge: horas * 3600 });
   const volta = String(form.get('volta') ?? '/');
   redirect(volta.startsWith('/') && !volta.startsWith('//') ? volta : '/');
 }
