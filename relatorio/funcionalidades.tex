@@ -8,14 +8,14 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
 
-\definecolor{erario}{HTML}{0D6B5B}
+\definecolor{erario}{HTML}{1D5E3F}
 \hypersetup{colorlinks=true,linkcolor=erario,urlcolor=erario,
   pdftitle={Erário | Relatório de funcionalidades},
   pdfauthor={Denner Bismarck de Lucena França e Stênio Éric Barrêto da Costa}}
 \graphicspath{{figuras/atual/}}
 \NewDocumentCommand{\captura}{O{.97\linewidth} O{0 0 0 0} m m}{%
   \begin{figure}[!ht]\centering
-    \includegraphics[width=#1,trim=#2,clip]{#3.png}
+    \fboxsep=0pt\fcolorbox{black!25}{white}{\includegraphics[width=#1,trim=#2,clip]{#3.png}}
     \caption{#4}
   \end{figure}}
 \setlength{\parindent}{0pt}
@@ -34,7 +34,7 @@
 
 O Erário reúne dados municipais para ajudar gestores e equipes de controle interno a identificar
 variações nas despesas, investigar lançamentos e comparar alternativas para uma decisão.
-As capturas deste relatório mostram a base consultada em 9 de dezembro de 2026, com cobertura
+As capturas deste relatório mostram a base consultada em 11 de dezembro de 2026, com cobertura
 de janeiro de 2024 a novembro de 2026. O estudo de decisão demonstrado adiante usa um cenário
 e avaliações fictícias.
 
@@ -47,7 +47,7 @@ A carga da base de Caicó consulta o Portal da Transparência do município. O r
 Prefeitura e os fundos municipais de Saúde e Assistência Social. Ao combinar emissões, reforços e
 anulações, o ETL calcula o valor empenhado líquido. Da interface, o gestor inicia uma atualização
 em \textbf{Despesas \(\rightarrow\) Importar dados oficiais \(\rightarrow\) Atualizar dados oficiais} e acompanha o status da
-carga. O projeto também mantém a importação do TCE-RN para bases separadas.
+carga. A opção fica no fim da tela, depois da tabela de empenhos. O projeto também mantém a importação do TCE-RN para bases separadas.
 
 Empenho é a tabela de fatos no PostgreSQL. As dimensões permitem cruzar período, órgão,
 unidade orçamentária, credor, subfunção e categoria. A categoria é atribuída por regras de
@@ -57,7 +57,7 @@ A cobertura acompanha o que os órgãos publicam. Os dados são públicos e não
 
 Os seis módulos exigem autenticação. Gestor e controle interno podem marcar alertas como
 conferidos. O gestor também pode atualizar a base, cadastrar estudos e registrar avaliações.
-O perfil de leitura consulta os módulos. Ao final de cada tela há a seção expansível
+O perfil de leitura consulta os módulos. Ao final de cada módulo de análise há a seção expansível
 \textbf{Como interpretar esta tela}.
 
 \clearpage
@@ -71,11 +71,11 @@ cobria outubro e novembro, e a referência foi outubro e novembro de 2025.
 
 Acompanhe a evolução mensal para localizar picos e quedas. Use o gráfico de pizza para ver
 quanto as categorias representam nos valores positivos. Em \textbf{O que mudou?}, os links das
-categorias levam ao detalhamento em Despesas. Os pontos de atenção levam aos alertas do mesmo
+categorias levam ao detalhamento em Despesas. Os alertas recentes levam aos alertas do mesmo
 período. O empenho representa um compromisso de gasto, enquanto a liquidação e o pagamento são
 movimentos posteriores da despesa.
 
-\captura{painel}{Visão geral, cobertura da base, indicadores do período e gráficos de despesas.}
+\captura{painel}{Total do período, comparação com o ano anterior, evolução mensal e maiores variações.}
 
 \clearpage
 \section{Despesas}
@@ -91,8 +91,8 @@ registros aparecem acima da tabela. A exportação CSV usa os filtros da seleç�
 como fonte e subfunção. Documentos de pessoas físicas aparecem mascarados e suas justificativas
 são omitidas do CSV.
 
-\captura[.94\linewidth][105bp 0bp 105bp 230bp]{despesas}{Filtros de Despesas, agrupamento por categoria e distribuição do total selecionado.}
-\captura[.94\linewidth][105bp 570bp 105bp 0bp]{empenhos}{Segunda página da tabela, com os empenhos de 31 a 60 do recorte demonstrado.}
+\captura[.72\linewidth]{despesas}{Filtros de Despesas, agrupamento por grupo e distribuição do total selecionado.}
+\captura[.72\linewidth]{empenhos}{Segunda página da tabela, com os empenhos a partir do 31 na categoria Água e esgoto.}
 
 \clearpage
 \section{Tendências e Previsões}
@@ -103,8 +103,8 @@ variação de pelo menos 5\% entre os dois últimos períodos anuais. Para preve
 combina a tendência com índices sazonais e projeta os próximos três meses para o
 recorte de categoria e unidade selecionado.
 
-O gráfico diferencia a série histórica da previsão pela linha tracejada. A tabela apresenta
-uma faixa estimada por mês. O erro percentual absoluto médio vem de um teste retroativo nos
+O gráfico diferencia a série histórica da previsão pela linha tracejada e marca a faixa estimada
+com uma área clara. A tabela traz os mesmos valores mês a mês. O erro percentual absoluto médio vem de um teste retroativo nos
 três últimos meses conhecidos. A projeção exige 24 meses de treino, com movimento em pelo
 menos 18 dos 24 meses mais recentes do treino, e três meses de teste adequados. Recortes sem
 histórico suficiente continuam disponíveis para consulta. Use a faixa e o erro observado
@@ -164,8 +164,8 @@ assume a liderança com \textbf{62,8\%}, e o centro fica com \textbf{37,2\%}. A 
 o peso entre os critérios a cada ajuste, preservando os julgamentos registrados. O gráfico mostra
 o ponto em que a classificação se inverte.
 
-\captura[.94\linewidth][105bp 585bp 105bp 0bp]{resultado}{Ranking inicial, pesos e consistência do estudo de demonstração.}
-\captura[.94\linewidth][105bp 265bp 105bp 45bp]{sensibilidade}{Simulação com 35\% de peso no custo operacional e inversão do ranking.}
+\captura[.86\linewidth]{resultado}{Ranking inicial, pesos e consistência do estudo de demonstração.}
+\captura[.86\linewidth]{sensibilidade}{Simulação com 35\% de peso no custo operacional e inversão do ranking.}
 
 \clearpage
 \section{Sobre}
@@ -175,7 +175,7 @@ A seção \textbf{Como usar o Erário} orienta a leitura dos cinco módulos anal
 como atualizar os dados. A página também reúne métodos, tecnologias, fontes e a seção
 \textbf{Equipe e contato}, com nomes, e-mails, instituição e professor responsável.
 
-\captura{sobre}{Apresentação do Erário, atalhos e instruções de uso por módulo.}
+\captura[.8\linewidth]{sobre}{Apresentação do Erário, atalhos e instruções de uso por módulo.}
 
 \section{Como reproduzir a demonstração}
 

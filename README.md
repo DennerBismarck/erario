@@ -10,14 +10,14 @@ Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas
 
 | Despesas | Apoio à Decisão |
 | --- | --- |
-| [![Filtros de despesas, total empenhado e gráficos por grupo e por mês](docs/imagens/despesas.webp)](docs/imagens/despesas.webp) | [![Ranking AHP, pesos dos critérios e simulação de sensibilidade do estudo de atendimento itinerante](docs/imagens/apoio-a-decisao.webp)](docs/imagens/apoio-a-decisao.webp) |
+| [![Filtros de despesas, total empenhado e gráficos por grupo e por mês](docs/imagens/despesas.webp)](docs/imagens/despesas.webp) | [![Ranking AHP e pesos dos critérios do estudo de atendimento itinerante](docs/imagens/apoio-a-decisao.webp)](docs/imagens/apoio-a-decisao.webp) |
 
 <details>
 <summary>Ver mais telas</summary>
 
 | Tendências e Previsões | Alertas |
 | --- | --- |
-| [![Série histórica dos gastos e cartões com a estimativa e a faixa de previsão para cada mês](docs/imagens/tendencias.webp)](docs/imagens/tendencias.webp) | [![Lista de alertas e motivo, impacto estimado e empenhos relacionados à ocorrência selecionada](docs/imagens/alertas.webp)](docs/imagens/alertas.webp) |
+| [![Série histórica dos gastos e tabela com a estimativa e a faixa de previsão para cada mês](docs/imagens/tendencias.webp)](docs/imagens/tendencias.webp) | [![Lista de alertas e motivo, impacto estimado e empenhos relacionados à ocorrência selecionada](docs/imagens/alertas.webp)](docs/imagens/alertas.webp) |
 
 | Sobre | Login |
 | --- | --- |
@@ -40,7 +40,7 @@ O acesso exige login. O perfil gestor atualiza os dados oficiais, cadastra estud
 
 ## Instalação e execução
 
-Este guia acompanha a branch `caico`. Use Node.js 20 ou superior, PostgreSQL e conexão à internet para as cargas oficiais. No Linux, o Docker Compose da raiz prepara um PostgreSQL local na porta `5441`.
+Use Node.js 20 ou superior, PostgreSQL e conexão à internet para as cargas oficiais. No Linux, o Docker Compose da raiz prepara um PostgreSQL local na porta `5441`.
 
 ```bash
 docker compose up -d
@@ -75,7 +75,7 @@ O GitHub Pages hospeda arquivos estáticos. Ele serve para publicar uma página 
 
 Com o banco configurado, execute `npm run dados:estudo-demo` no diretório `app` para cadastrar o estudo fictício de atendimento itinerante com duas avaliações. Abra **Apoio à Decisão → Demonstração AHP — Local para atendimento itinerante**. Na análise de sensibilidade, selecione **Custo operacional** e simule o peso de 35% para ver a mudança na liderança. É possível repetir o comando sem duplicar o estudo.
 
-O relatório e o vídeo documentam o fluxo dos seis módulos e mostram o estudo de demonstração. As capturas registram a interface da época em que os materiais foram produzidos. [Relatório de funcionalidades](relatorio/funcionalidades.pdf) · [Vídeo de demonstração](video/erario-demonstracao.webm)
+O relatório e o vídeo documentam o fluxo dos seis módulos e mostram o estudo de demonstração. O vídeo foi gravado antes da revisão visual de dezembro de 2026, por isso mostra as mesmas telas com outra aparência. [Relatório de funcionalidades](relatorio/funcionalidades.pdf) · [Vídeo de demonstração](video/erario-demonstracao.webm)
 
 ## Dados
 
