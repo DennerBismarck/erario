@@ -1,62 +1,86 @@
 import Link from 'next/link';
-import { GraficoColunas, GraficoLinhas } from '@/components/Graficos';
-import { brl, brlc, num, rotMes, sinal } from '@/lib/formato';
-import { series, type Por } from '@/lib/tendencias';
-import { ComoLer, Serve } from '@/components/ComoLer';
+import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
+import { GraficoLinhas, Legenda } from '@/components/Graficos';
+import { cubo, filtroDe, periodo } from '@/lib/consultas';
+import { brlc, meses, pct, rotMes, rotMesLongo, sinal } from '@/lib/formato';
+import { analisarSerie, mesesFuturos } from '@/lib/tendencias';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
-const POR: Record<Por, string> = { categoria: 'Categoria', unidade: 'Unidade e categoria', credor: 'Credor' };
 
 export default async function Tendencias({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const por = (['categoria', 'unidade', 'credor'].includes(sp.por as string) ? sp.por : 'categoria') as Por;
-  const { lista, minimo, series: ss } = await series(por);
-  const s = ss.find((x) => x.chave === sp.s) ?? ss[0];
-  const rot12 = lista.slice(11).map(rotMes);
-  const ajustada = s ? s.acum.map((_, i) => s.b0 + s.b1 * i) : [];
-  const piso = s ? Math.floor((Math.min(...s.acum, ...ajustada) * 0.9) / 1e4) * 1e4 : 0;
+  const [per, parametros, categorias, unidades] = await Promise.all([
+    periodo(), searchParams, cubo({}, 'categoria'), cubo({}, 'unidade'),
+  ]);
+  const { cat, uo } = filtroDe(parametros);
+  const linhas = await cubo({ cat, uo, de: per.inicio, ate: per.fim }, 'mes');
+  const historico = meses(linhas[0]?.chave ?? per.fim, per.fim);
+  const porMes = new Map(linhas.map((l) => [l.chave, l.valor]));
+  const valores = historico.map((m) => porMes.get(m) ?? 0);
+  const { tendencia, previsao } = analisarSerie(valores);
+  const futuros = mesesFuturos(per.fim, previsao?.prev.length ?? 0);
+  const comportamento = tendencia && tendencia.reg.b1 > 0 && tendencia.variacao >= 0.05 ? 'Crescimento'
+    : tendencia && tendencia.reg.b1 < 0 && tendencia.variacao <= -0.05 ? 'Redução' : 'Estabilidade';
+
   return (
     <>
-      <div className="cab"><h2>Tendências</h2><p className="muted">Fornecedores e serviços: últimos 12 meses ({rotMes(lista[lista.length - 12])} a {rotMes(lista[lista.length - 1])}) contra os 12 anteriores</p><Serve p="tendencias" /></div>
-      <div className="lin" role="group" aria-label="Agrupar séries por">
-        {(Object.keys(POR) as Por[]).map((p) => <Link key={p} className="bt" aria-current={p === por ? "true" : undefined} href={`/tendencias?por=${p}`}>{POR[p]}</Link>)}
-      </div>
-      <div className="grade">
-        <section className="painel" aria-labelledby="h-lista">
-          <h3 id="h-lista">Séries por variação</h3>
-          <div className="rolagem"><table>
-            <thead><tr><th>{por === 'credor' ? 'Credor' : 'Categoria'}</th>{por === 'unidade' && <th>Unidade</th>}<th className="n">12 meses</th><th className="n">Variação</th></tr></thead>
-            <tbody>{ss.slice(0, 40).map((x) => (
-              <tr key={x.chave} aria-selected={x.chave === s?.chave}>
-                <td><Link href={`/tendencias?por=${por}&s=${encodeURIComponent(x.chave)}`}>{x.rotulo}</Link></td>
-                {por === 'unidade' && <td className="peq">{x.detalhe}</td>}
-                <td className="n">{brlc(x.atual)}</td>
-                <td className={`n ${x.variacao > 0.05 ? 'sobe' : x.variacao < -0.05 ? 'desce' : ''}`}>{sinal(x.variacao)}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-          <p className="fonte">Séries com pelo menos {brlc(minimo)} nos 12 meses anteriores (0,1% do gasto anual com fornecedores), para não destacar variações grandes sobre valores pequenos. Pessoas físicas não aparecem.</p>
-        </section>
-        {s && (
-          <section className="painel" aria-labelledby="h-serie">
-            <div className="cab"><h3 id="h-serie">{s.rotulo}</h3>{s.detalhe && <p className="muted">{s.detalhe}</p>}</div>
-            <div className="kpis">
-              <div className="kpi"><span className="rot">Últimos 12 meses</span><span className="v">{brlc(s.atual)}</span><span className={`d ${s.variacao > 0 ? 'sobe' : 'desce'}`}>{sinal(s.variacao)} sobre os 12 anteriores</span></div>
-              <div className="kpi"><span className="rot">Crescimento por mês</span><span className="v">{brlc(s.b1)}</span><span className="d muted">R² {num(s.r2, 2)}</span></div>
-            </div>
-            <div>
-              <p className="peq muted">Soma de 12 meses (R$) e reta de regressão</p>
-              <GraficoLinhas rotulo="Soma de 12 meses e reta ajustada" series={[{ nome: 'Soma de 12 meses', valores: s.acum, cor: 'var(--s1)' }, { nome: 'Reta ajustada', valores: ajustada, cor: 'var(--muted)', tracejado: true }]} rotulos={rot12} ymin={piso} altura={220} />
-            </div>
-            <div>
-              <p className="peq muted">Empenhado mês a mês (R$)</p>
-              <GraficoColunas valores={s.serie} rotulos={lista.map(rotMes)} />
-            </div>
-            <p className="peq muted">Regressão linear por mínimos quadrados sobre a soma móvel de 12 meses: Ŷ = {brl(s.b0)} + {brl(s.b1)}·t.</p>
+      <Cabecalho destaque titulo="Tendências e Previsões" descricao="Acompanhe o histórico e estime os próximos três meses para o recorte escolhido.">
+        {tendencia && tendencia.anterior > 0 && <dl className="modulo-indicadores">
+          <div>
+            <dt>Tendência</dt><dd>{comportamento}</dd>
+            <dd className="modulo-indicador-nota">{sinal(tendencia.variacao)} nos últimos 12 meses ante os 12 anteriores</dd>
+          </div>
+          {previsao && <div>
+            <dt>Erro médio no teste retroativo</dt><dd>{pct(previsao.epam)}</dd>
+            <dd className="modulo-indicador-nota">Nos três últimos meses conhecidos</dd>
+          </div>}
+        </dl>}
+      </Cabecalho>
+      <section className="painel modulo-filtros" aria-label="Filtros">
+        <h3>Selecionar recorte</h3>
+        <form className="filtros filtros-previsao" action="/tendencias">
+          <label>Categoria<select name="cat" defaultValue={cat ?? ''}><option value="">Todas</option>{categorias.map((c) => <option key={c.chave} value={c.chave}>{c.rotulo}</option>)}</select></label>
+          <label>Unidade orçamentária<select name="uo" defaultValue={uo ?? ''}><option value="">Todas</option>{unidades.map((u) => <option key={u.chave} value={u.chave}>{u.rotulo}</option>)}</select></label>
+          <div className="botoes"><button className="bt pri" type="submit">Aplicar</button><Link className="bt" href="/tendencias">Limpar</Link></div>
+        </form>
+      </section>
+      {linhas.length ? (
+        <>
+          <section className="painel">
+            <h3>Gasto mensal empenhado</h3>
+            <Legenda itens={[
+              { nome: 'Histórico', cor: 'var(--s1)' },
+              ...(previsao ? [{ nome: 'Previsão', cor: 'var(--s2)', traco: true }] : []),
+            ]} />
+            <GraficoLinhas rotulo="Histórico de gastos e previsão mensal" rotulos={[...historico, ...futuros].map(rotMes)} series={[
+              { nome: 'Histórico', valores: [...valores, ...futuros.map(() => null)], cor: 'var(--s1)' },
+              ...(previsao ? [{
+                nome: 'Previsão', valores: [...historico.slice(1).map(() => null), valores.at(-1)!, ...previsao.prev],
+                cor: 'var(--s2)', tracejado: true,
+              }] : []),
+            ]} ymin={Math.min(0, ...valores)} />
           </section>
-        )}
-      </div>
-      <ComoLer p="tendencias" />
+          {previsao ? (
+            <section className="painel" aria-labelledby="faixa-prevista">
+              <h3 id="faixa-prevista">Faixa estimada de previsão</h3>
+              <dl className="modulo-indicadores previsao-meses">
+                {futuros.map((mes, i) => (
+                  <div key={mes}>
+                    <dt>{rotMesLongo(mes)}</dt>
+                    <dd>{brlc(previsao.prev[i])}</dd>
+                    <dd className="modulo-indicador-nota">Entre {brlc(previsao.inf[i])} e {brlc(previsao.sup[i])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : <p className="painel vazio">O recorte ainda tem histórico insuficiente ou irregular para estimar os próximos meses.</p>}
+        </>
+      ) : <p className="painel vazio">Nenhum empenho encontrado para esse recorte.</p>}
+      <ComoInterpretar topicos={[
+        { titulo: 'Tendência', texto: 'Compara o acumulado dos últimos 12 meses com os 12 anteriores. Crescimento e redução exigem variação de pelo menos 5% e uma reta na mesma direção.' },
+        { titulo: 'Previsão e faixa estimada', texto: 'A linha tracejada projeta os próximos três meses com base na tendência e na sazonalidade. A faixa mostra a incerteza em torno da estimativa.' },
+        { titulo: 'Erro do teste retroativo', texto: 'Mede o erro percentual absoluto médio das previsões para os três últimos meses conhecidos. A projeção exige 24 meses de treino, com gastos em pelo menos 18 dos 24 mais recentes, além dos três meses de teste.' },
+      ]} />
     </>
   );
 }

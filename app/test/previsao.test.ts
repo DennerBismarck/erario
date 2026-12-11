@@ -15,3 +15,15 @@ test('teste retroativo devolve erro pequeno na série limpa', () => {
   const b = backtest(serie, 21, 3);
   assert.ok(b.epam < 0.03, `EPAM ${b.epam}`);
 });
+
+test('previsão filtrada exige dois anos de treino e trimestre avaliável', async () => {
+  const { analisarSerie, mesesFuturos } = await import('../src/lib/tendencias');
+  const dados = Array.from({ length: 27 }, (_, i) => 100 + i);
+  assert.equal(analisarSerie(dados.slice(0, 26)).previsao, null);
+  assert.equal(analisarSerie([...dados.slice(0, 26), 0]).previsao, null);
+  assert.equal(analisarSerie(dados.map((v, i) => i < 10 ? 0 : v)).previsao, null);
+  const analise = analisarSerie(dados);
+  assert.equal(analise.previsao?.prev.length, 3);
+  assert.ok(Number.isFinite(analise.previsao?.epam));
+  assert.deepEqual(mesesFuturos('2026-11', 3), ['2026-12', '2027-01', '2027-02']);
+});

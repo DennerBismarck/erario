@@ -24,14 +24,20 @@ function useLargura() {
     setW(el.clientWidth);
     return () => ro.disconnect();
   }, []);
-  return [ref, Math.max(320, w)] as const;
+  return [ref, w || 320] as const;
 }
 
-export type Serie = { nome: string; valores: (number | null)[]; cor: string; tracejado?: boolean };
+export type Serie = {
+  nome: string;
+  valores: (number | null)[];
+  cor: string;
+  tracejado?: boolean;
+  ancora?: { indice: number; valor: number };
+};
 
 export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo = 'Gráfico de linhas' }: { series: Serie[]; rotulos: string[]; altura?: number; ymin?: number; rotulo?: string }) {
   const [ref, W] = useLargura();
-  const H = altura, m = { l: 56, r: 132, t: 12, b: 28 };
+  const H = altura, m = { l: 56, r: 24, t: 12, b: 28 };
   const n = rotulos.length;
   const vals = series.flatMap((s) => s.valores.filter((v): v is number => v != null));
   const ymax = teto(Math.max(...vals, ymin + 1));
@@ -44,19 +50,15 @@ export function GraficoLinhas({ series, rotulos, altura = 240, ymin = 0, rotulo 
   }
   const passo = passoRotulos(n, W - m.l - m.r);
   rotulos.forEach((r, i) => { if ((i % passo === 0 && n - 1 - i >= passo) || i === n - 1) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(r)}</text>`; });
-  const fins: { y: number; x: number; nome: string }[] = [];
   series.forEach((se) => {
     let d = '', abre = true, ult = -1;
     se.valores.forEach((v, i) => { if (v == null) { abre = true; return; } d += `${abre ? 'M' : 'L'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; abre = false; ult = i; });
+    if (d && se.ancora) d = `M${X(se.ancora.indice).toFixed(1)},${Y(se.ancora.valor).toFixed(1)}L${d.slice(1)}`;
     s += `<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="2" ${se.tracejado ? 'stroke-dasharray="6 5"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
     if (ult >= 0) {
       s += `<circle cx="${X(ult)}" cy="${Y(se.valores[ult]!)}" r="4" fill="${se.cor}" stroke="var(--surface)" stroke-width="2"/>`;
-      fins.push({ y: Y(se.valores[ult]!), x: X(ult), nome: se.nome });
     }
   });
-  fins.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 15) fins[i].y = fins[i - 1].y + 15;
-  fins.forEach((r) => { s += `<text class="rot-serie" x="${r.x + 10}" y="${r.y + 4}">${esc(r.nome)}</text>`; });
   const col = (W - m.l - m.r) / Math.max(1, n - 1);
   rotulos.forEach((r, i) => {
     const txt = `${r}\n` + series.map((se) => `${se.nome}: ${se.valores[i] == null ? 'sem dado' : brl(se.valores[i]!)}`).join('\n');
@@ -69,18 +71,19 @@ export function GraficoColunas({ valores, rotulos, altura = 190, destaque = -1, 
   const [ref, W] = useLargura();
   const H = altura, m = { l: 56, r: 16, t: 12, b: 28 };
   const n = valores.length;
-  const ymax = teto(Math.max(...valores, ...marcas.map((x) => x.valor), 1));
+  const ymin = Math.min(0, ...valores);
+  const ymax = teto(Math.max(...valores, 1));
   const larg = (W - m.l - m.r) / Math.max(1, n);
   const X = (i: number) => m.l + i * larg;
-  const Y = (v: number) => H - m.b - (v / ymax) * (H - m.t - m.b);
+  const Y = (v: number) => H - m.b - ((v - ymin) / (ymax - ymin)) * (H - m.t - m.b);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotulo)}">`;
   for (let k = 0; k <= 4; k++) {
-    const v = (k * ymax) / 4;
+    const v = ymin + (k * (ymax - ymin)) / 4;
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${eixo(v)}</text>`;
   }
   const passo = passoRotulos(n, W - m.l - m.r);
   valores.forEach((v, i) => {
-    s += `<rect x="${X(i) + 1}" y="${Y(Math.max(0, v))}" width="${Math.max(1, larg - 2)}" height="${Math.max(0, Y(0) - Y(Math.max(0, v)))}" rx="2" fill="${i === destaque ? 'var(--bad)' : 'var(--s1)'}"/>`;
+    s += `<rect x="${X(i) + 1}" y="${Math.min(Y(0), Y(v))}" width="${Math.max(1, larg - 2)}" height="${Math.abs(Y(0) - Y(v))}" rx="2" fill="${i === destaque ? 'var(--bad)' : 'var(--s1)'}"/>`;
     if ((i % passo === 0 && n - 1 - i >= passo) || i === n - 1) s += `<text x="${X(i) + larg / 2}" y="${H - 8}" text-anchor="middle">${esc(rotulos[i])}</text>`;
     s += `<rect class="hit" x="${X(i)}" y="${m.t}" width="${larg}" height="${H - m.t - m.b}" data-dica="${esc(rotulos[i] + '\n' + brl(v))}"/>`;
   });
@@ -115,7 +118,7 @@ export function Legenda({ itens }: { itens: { nome: string; cor?: string; traco?
   return (
     <div className="legenda">
       {itens.map((x) => (
-        <span key={x.nome}>{x.traco ? <i className={`traco${x.solido ? ' solido' : ''}`} /> : <i className="ponto" style={{ background: x.cor }} />}{x.nome}</span>
+        <span key={x.nome}>{x.traco ? <i className={`traco${x.solido ? ' solido' : ''}`} style={{ borderColor: x.cor }} /> : <i className="ponto" style={{ background: x.cor }} />}{x.nome}</span>
       ))}
     </div>
   );

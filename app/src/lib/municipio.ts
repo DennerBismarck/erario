@@ -9,8 +9,7 @@ export const MUNICIPIO = {
   codigoIbge: 2402006,
   /** Prefeitura Municipal: usada no balanço orçamentário do Painel. */
   prefeitura: 355,
-  /** Prefeitura (355), Fundo Municipal de Saúde (697) e Fundo Municipal de Assistência Social (1030).
-   *  Ipueira, por exemplo: codigoIbge 2404804, prefeitura 387, jurisdicionados [387, 727, 1062]. */
+  /** Prefeitura (355), Fundo Municipal de Saúde (697) e Fundo Municipal de Assistência Social (1030). */
   jurisdicionados: [355, 697, 1030],
   orgaos: 'Prefeitura, Fundo Municipal de Saúde e Fundo de Assistência Social',
   /** Região usada no Comparativo (o script lê a lista de municípios do IBGE). */

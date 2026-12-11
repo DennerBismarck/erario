@@ -1,3 +1,4 @@
+import { cargaDoProcesso } from '../src/lib/carga';
 /*
  * Carga dos dados abertos do TCE-RN (SIAI) para o banco do Erário.
  *
@@ -12,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { classificar } from '../src/lib/classificacao';
+import { FONTE_PORTAL } from '../src/lib/fontes';
 import { MUNICIPIO } from '../src/lib/municipio';
 
 const API = 'https://apidadosabertos.tce.rn.gov.br/api';
@@ -46,12 +48,6 @@ const dinheiro = (v: unknown): number => {
   if (!s) return 0;
   return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
 };
-const dataBR = (s: string | null): Date | null => {
-  if (!s) return null;
-  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00Z`) : new Date(s);
-};
-
 /** Chave e documento exibível de um credor, sem guardar CPF em claro. */
 function credorDe(doc: string | null): { chave: string; tipo: string; documento: string } {
   const bruto = (doc ?? '').trim();
@@ -86,12 +82,16 @@ function inferirNome(justificativas: string[]): string | null {
 
 type EmpenhoTCE = { dataEmpenho: string; numeroEmpenho: string; numeroProcessoDespesa: string | null; valorEmpenhado: number; documentoCredor: string | null; classificacaoInstitucional: string; classificacaoProgramatica: string | null; classificacaoFuncional: string; justificativa: string | null };
 type BalancoTCE = { descricaoGrupoDespesa: string; descricaoElementoDespesa: string; valorDotacaoAtualizada: number; valorEmpenhoAtePeriodo: number; valorLiquidacaoAtePeriodo: number; valorPagoAtePeriodo: number };
-type DispensaTCE = { numeroProcesso: string; nTermoDispensa: string; anoTermoDispensa: string; dataExpedicaoTermo: string | null; tipoObjeto: string | null; objeto: string | null; valorTotalContratado: string; cpfcnpjCredor: string | null; linkTermoDispensa: string | null };
 type ContratoTCE = { cpfcnpjContratado: string | null; nomeContratado: string | null };
 
 async function main() {
-  const carga = await prisma.carga.create({ data: { status: 'executando' } });
+  const carga = await cargaDoProcesso(prisma);
   try {
+    const conflito = await prisma.empenho.findFirst({
+      where: { fonte: FONTE_PORTAL, jurisdicionadoId: { in: JURISDICIONADOS }, ano: { in: ANOS } },
+      select: { id: true },
+    });
+    if (conflito) throw new Error('A base contém dados do Portal de Caicó para o mesmo período. Use npm run dados:caico para atualizá-la ou use outro banco para o TCE-RN.');
     await carregar();
     const n = await prisma.empenho.count({ where: { fonte: 'tce' } });
     const fim = await prisma.empenho.aggregate({ where: { fonte: 'tce' }, _max: { mes: true } });
@@ -139,7 +139,6 @@ async function carregar() {
       const r = await prisma.unidadeOrcamentaria.upsert({ where: { jurisdicionadoId_codigo: { jurisdicionadoId: jid, codigo } }, update: { nome }, create: { jurisdicionadoId: jid, codigo, nome } });
       uoId.set(codigo, r.id);
     }
-    await prisma.empenho.deleteMany({ where: { jurisdicionadoId: jid, fonte: 'tce' } }); // planilhas importadas são preservadas
     const linhas: Prisma.EmpenhoCreateManyInput[] = [];
     const vistos = new Set<string>();
     for (const e of brutos) {
@@ -155,39 +154,35 @@ async function carregar() {
         grupo: c.grupo, categoria: c.categoria, unidadeId: uoId.get(e.classificacaoInstitucional)!, subfuncaoCodigo: e.classificacaoFuncional, credorId: await credorId(e.documentoCredor),
       });
     }
-    for (let i = 0; i < linhas.length; i += 2000) await prisma.empenho.createMany({ data: linhas.slice(i, i + 2000) });
+    await prisma.$transaction(async (tx) => {
+      await tx.empenho.deleteMany({ where: { jurisdicionadoId: jid, fonte: 'tce', ano: { in: ANOS } } });
+      for (let i = 0; i < linhas.length; i += 2000) {
+        await tx.empenho.createMany({ data: linhas.slice(i, i + 2000), skipDuplicates: true });
+      }
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 60_000 });
     console.log(`  ${jid}: ${linhas.length} empenhos, ${porUo.size} unidades orçamentárias`);
   }
 
   console.log('3. Balanço orçamentário (Anexo 01)');
   for (const jid of JURISDICIONADOS) {
-    await prisma.dotacao.deleteMany({ where: { jurisdicionadoId: jid } });
     for (const ano of ANOS) {
       for (let bim = 6; bim >= 1; bim--) {
         let bal: BalancoTCE[] = [];
         try { bal = await baixar<BalancoTCE[]>(`bal_${jid}_${ano}_${bim}.json`, `${API}/BalancoOrcamentarioApi/Despesa/json/${ano}/${bim}/${jid}`); } catch { bal = []; }
         if (!Array.isArray(bal) || bal.length === 0) continue;
-        await prisma.dotacao.createMany({ data: bal.map((b) => ({ jurisdicionadoId: jid, ano, bimestre: bim, grupo: b.descricaoGrupoDespesa, elemento: b.descricaoElementoDespesa, dotacaoAtualizada: new Prisma.Decimal(dinheiro(b.valorDotacaoAtualizada)), empenhadoAte: new Prisma.Decimal(dinheiro(b.valorEmpenhoAtePeriodo)), liquidadoAte: new Prisma.Decimal(dinheiro(b.valorLiquidacaoAtePeriodo)), pagoAte: new Prisma.Decimal(dinheiro(b.valorPagoAtePeriodo)) })) });
+        await prisma.$transaction([
+          prisma.dotacao.deleteMany({ where: { jurisdicionadoId: jid, ano } }),
+          prisma.dotacao.createMany({ data: bal.map((b) => ({ jurisdicionadoId: jid, ano, bimestre: bim, grupo: b.descricaoGrupoDespesa, elemento: b.descricaoElementoDespesa, dotacaoAtualizada: new Prisma.Decimal(dinheiro(b.valorDotacaoAtualizada)), empenhadoAte: new Prisma.Decimal(dinheiro(b.valorEmpenhoAtePeriodo)), liquidadoAte: new Prisma.Decimal(dinheiro(b.valorLiquidacaoAtePeriodo)), pagoAte: new Prisma.Decimal(dinheiro(b.valorPagoAtePeriodo)) })) }),
+        ]);
         console.log(`  ${jid}/${ano}: bimestre ${bim}`);
         break; // só o último bimestre disponível de cada ano
       }
     }
   }
 
-  console.log('4. Dispensas (Anexo 38) e nomes de credores (Anexo 13)');
+  console.log('4. Nomes de credores em contratos (Anexo 13)');
   const nomes = new Map<string, string>();
   for (const jid of JURISDICIONADOS) {
-    await prisma.dispensa.deleteMany({ where: { jurisdicionadoId: jid } });
-    for (const ano of ANOS) {
-      const ds = await baixar<DispensaTCE[]>(`disp_${jid}_${ano}.json`, `${API}/ProcedimentosLicitatoriosApi/DispensaDeLicitacao/json/${jid}/${ano}-01-01/${ano}-12-31`);
-      const vistos = new Set<string>();
-      for (const d of Array.isArray(ds) ? ds : []) {
-        const k = `${d.numeroProcesso}|${d.nTermoDispensa}|${d.anoTermoDispensa}`;
-        if (vistos.has(k)) continue;
-        vistos.add(k);
-        await prisma.dispensa.create({ data: { jurisdicionadoId: jid, processo: d.numeroProcesso, termo: d.nTermoDispensa, ano: Number(d.anoTermoDispensa) || ano, data: dataBR(d.dataExpedicaoTermo), tipoObjeto: d.tipoObjeto ?? 'Não informado', objeto: (d.objeto ?? '').trim(), valor: new Prisma.Decimal(dinheiro(d.valorTotalContratado)), link: d.linkTermoDispensa, credorId: d.cpfcnpjCredor ? await credorId(d.cpfcnpjCredor) : null } });
-      }
-    }
     const cs = await baixar<ContratoTCE[]>(`contr_${jid}.json`, `${API}/ContratosApi/Contratos/json/${jid}/false`);
     for (const c of Array.isArray(cs) ? cs : []) {
       const d = (c.cpfcnpjContratado ?? '').replace(/\D/g, '');

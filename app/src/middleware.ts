@@ -1,7 +1,7 @@
-/* Exige sessão válida em todas as páginas, exceto login e votação por link (protegida pelo token). */
+/* Exige sessão válida em todas as páginas, exceto login. */
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLICO = [/^\/login/, /^\/votar\//, /^\/_next\//, /^\/favicon/];
+const PUBLICO = [/^\/login$/, /^\/_next\//, /^\/favicon/];
 
 const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 
@@ -11,9 +11,12 @@ async function valido(token: string | undefined) {
   const [corpo, sig] = token.split('.');
   if (!corpo || !sig) return false;
   const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
-  const ok = await crypto.subtle.verify('HMAC', chave, b64url(sig), new TextEncoder().encode(corpo));
-  if (!ok) return false;
-  try { return JSON.parse(new TextDecoder().decode(b64url(corpo))).exp > Date.now(); } catch { return false; }
+  try {
+    const ok = await crypto.subtle.verify('HMAC', chave, b64url(sig), new TextEncoder().encode(corpo));
+    return ok && JSON.parse(new TextDecoder().decode(b64url(corpo))).exp > Date.now();
+  } catch {
+    return false;
+  }
 }
 
 export async function middleware(req: NextRequest) {

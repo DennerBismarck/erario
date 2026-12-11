@@ -1,151 +1,137 @@
 import Link from 'next/link';
-import { Serve } from '@/components/ComoLer';
-import { periodo } from '@/lib/consultas';
-import { prisma } from '@/lib/db';
-import { rotMes } from '@/lib/formato';
-import { GLOSSARIO, type ChavePagina } from '@/lib/glossario';
-import { JANELA_PADRAO } from '@/lib/janela';
-import { LOCAL, MUNICIPIO } from '@/lib/municipio';
-import { METODOS, ORGANIZACAO, PILHA, TECNOLOGIAS } from '@/lib/tecnologia';
+import { Cabecalho } from '@/components/Cabecalho';
+import { ComoInterpretar } from '@/components/ComoInterpretar';
+import { DISCIPLINA, EQUIPE, REPOSITORIO } from '@/lib/equipe';
+import { LINK_PORTAL_CAICO, PORTAL_CAICO } from '@/lib/fontes';
+import { LOCAL } from '@/lib/municipio';
 
-/** Mostra a_ij, w_i, (A · w)_i e λmax com subscrito, como no relatório. */
-function Formula({ s }: { s: string }) {
-  return (
-    <>
-      {s.split(/(\b[aw]_(?:ij|ji|i|j)\b|\)_i\b|λmax)/).map((p, k) => {
-        if (p === 'λmax') return <span key={k}>λ<sub>max</sub></span>;
-        const m = /^([aw)])_(\w+)$/.exec(p);
-        return m ? <span key={k}>{m[1] === ')' ? ')' : <i>{m[1]}</i>}<sub>{m[2]}</sub></span> : p;
-      })}
-    </>
-  );
-}
-
-const MODULOS: { p: ChavePagina; href: string; quem?: string }[] = [
-  { p: 'painel', href: '/' },
-  { p: 'despesas', href: '/despesas' },
-  { p: 'tendencias', href: '/tendencias' },
-  { p: 'alertas', href: '/alertas' },
-  { p: 'dispensas', href: '/dispensas' },
-  { p: 'contratacao', href: '/contratacao' },
-  { p: 'comparativo', href: '/comparativo' },
-  { p: 'relatorio', href: '/relatorio' },
-  { p: 'importar', href: '/importar', quem: 'gestor' },
-  { p: 'classificacao', href: '/classificacao', quem: 'gestor e controle interno' },
+const MODULOS = [
+  {
+    nome: 'Painel',
+    href: '/',
+    objetivo: 'Identifique quanto foi empenhado no ano e onde os gastos mais cresceram.',
+    passos: [
+      'Compare o total empenhado com os mesmos meses do ano anterior.',
+      'Selecione uma categoria na legenda da pizza para ver seu detalhamento em Despesas.',
+    ],
+  },
+  {
+    nome: 'Despesas',
+    href: '/despesas',
+    objetivo: 'Investigue os empenhos por período, categoria, unidade ou credor.',
+    passos: [
+      'Escolha o período, os filtros e a opção em Agrupar por. Depois clique em Aplicar.',
+      'Use os links da legenda para detalhar a seleção ou Exportar CSV para baixá-la.',
+    ],
+  },
+  {
+    nome: 'Tendências e Previsões',
+    href: '/tendencias',
+    objetivo: 'Acompanhe o gasto ao longo do tempo e consulte estimativas quando houver histórico suficiente.',
+    passos: [
+      'Selecione uma categoria ou unidade e aplique o filtro para ver o histórico.',
+      'Quando houver previsão, leia a faixa estimada e o erro do teste retroativo junto com o valor projetado.',
+    ],
+  },
+  {
+    nome: 'Alertas',
+    href: '/alertas',
+    objetivo: 'Priorize os empenhos e os períodos que merecem conferência.',
+    passos: [
+      'Escolha o período e abra um alerta para ver o motivo e os empenhos relacionados.',
+      'Depois de conferir os documentos, use Marcar como conferido se seu perfil permitir.',
+    ],
+  },
+  {
+    nome: 'Apoio à Decisão',
+    href: '/apoio-a-decisao',
+    objetivo: 'Compare alternativas usando critérios de decisão e o método AHP.',
+    passos: [
+      'Abra o exemplo de transporte escolar para conhecer o ranking. Varie um peso para ver como a recomendação muda.',
+      'Como gestor, crie um estudo com critérios e alternativas. Registre as avaliações para gerar o ranking.',
+    ],
+  },
 ];
 
-export default async function Sobre() {
-  const [per, nEmp, nCred, nJur] = await Promise.all([
-    periodo(),
-    prisma.empenho.count({ where: { fonte: 'tce' } }),
-    prisma.credor.count(),
-    prisma.jurisdicionado.count(),
-  ]);
+export default function Sobre() {
   return (
     <>
-      <div className="cab"><h2>Sobre o Erário</h2><p className="muted">Apresentação da ferramenta e instruções de uso</p><Serve p="sobre" /></div>
-
-      <section className="painel" aria-labelledby="h-problema">
-        <h3 id="h-problema">Para quem e para quê</h3>
-        <p>
-          A Prefeitura de {LOCAL} informa todos os seus gastos ao Tribunal de Contas do Estado (TCE-RN), que os publica como dados abertos.
-          Os dados estão lá, mas espalhados em anexos e planilhas que uma equipe pequena não tem tempo de cruzar. O Erário organiza esses
-          dados para quem decide sobre o gasto do município: o <b>gestor</b> (prefeito, secretários, finanças), o <b>controle interno</b> e
-          a <b>equipe de planejamento e contratação</b>.
-        </p>
-        <p>Ele apoia três decisões:</p>
-        <ul className="passos">
-          <li><b>Onde o gasto está crescendo</b> e quanto deve fechar o ano (Painel, Despesas, Tendências, Comparativo).</li>
-          <li><b>O que o controle interno deve conferir primeiro</b> (Alertas e Dispensas).</li>
-          <li><b>Qual solução contratar e quais demandas cabem no orçamento</b> (Contratação, com o método AHP).</li>
-        </ul>
-        <div className="kpis">
-          <div className="kpi"><span className="rot">Empenhos do TCE-RN</span><span className="v">{nEmp.toLocaleString('pt-BR')}</span><span className="d muted">de {rotMes(per.inicio)} a {rotMes(per.fim)}</span></div>
-          <div className="kpi"><span className="rot">Órgãos</span><span className="v">{nJur}</span><span className="d muted">{MUNICIPIO.orgaos}</span></div>
-          <div className="kpi"><span className="rot">Credores</span><span className="v">{nCred.toLocaleString('pt-BR')}</span><span className="d muted">empresas e pessoas que receberam empenhos</span></div>
+      <Cabecalho titulo="Sobre o Erário" descricao="Projeto acadêmico de apoio à análise dos gastos públicos de Caicó/RN." />
+      <section className="painel sobre-apresentacao" aria-labelledby="apresentacao">
+        <h3 id="apresentacao">Apresentação da ferramenta</h3>
+        <p>O Erário ajuda gestores e equipes de controle interno a acompanhar as despesas de Caicó/RN. A ferramenta reúne os empenhos municipais, mostra onde os gastos crescem e permite comparar alternativas para uma decisão.</p>
+        <p className="muted">Desenvolvido na disciplina {DISCIPLINA.codigo} {DISCIPLINA.nome} do curso de Sistemas de Informação da UFRN.</p>
+        <nav className="lin" aria-label="Nesta página">
+          <a className="bt pri" href="#como-usar">Como usar</a>
+          <a className="bt" href="#dados-e-metodos">Dados e métodos</a>
+          <a className="bt" href="#contato">Equipe e contato</a>
+        </nav>
+      </section>
+      <section className="painel" aria-labelledby="como-usar">
+        <h3 id="como-usar">Como usar o Erário</h3>
+        <div className="guia-modulos">
+          {MODULOS.map(({ nome, href, objetivo, passos }) => (
+            <article className="guia-modulo" key={href}>
+              <h4><Link href={href}>{nome}</Link></h4>
+              <p>{objetivo}</p>
+              <ol className="passos">
+                {passos.map((passo) => <li key={passo}>{passo}</li>)}
+              </ol>
+            </article>
+          ))}
+        </div>
+        <div className="guia-atualizacao">
+          <h4>Atualização da base de despesas</h4>
+          <p>Como gestor, abra <strong>Importar dados oficiais</strong> em Despesas, clique em <strong>Atualizar dados oficiais</strong> e aguarde o status <strong>Concluída</strong>.</p>
         </div>
       </section>
-
-      <section className="painel" aria-labelledby="h-modulos">
-        <h3 id="h-modulos">O que cada aba responde</h3>
-        <div className="rolagem"><table>
-          <thead><tr><th>Aba</th><th>Para que serve</th><th>Método da disciplina</th></tr></thead>
-          <tbody>{MODULOS.map(({ p, href, quem }) => {
-            const g = GLOSSARIO[p];
-            return (
-              <tr key={p}>
-                <td><Link href={href}>{g.titulo}</Link>{quem && <><br /><span className="peq muted">só {quem}</span></>}</td>
-                <td className="peq">{g.serve}</td>
-                <td className="peq muted">{'metodo' in g ? g.metodo : ''}</td>
-              </tr>
-            );
-          })}</tbody>
-        </table></div>
-      </section>
-
-      <section className="painel" aria-labelledby="h-uso">
-        <h3 id="h-uso">Como usar</h3>
-        <ol className="passos">
-          <li><b>Entre com seu usuário.</b> O perfil define o que aparece no menu: o gestor faz tudo; o controle interno também confere alertas e a classificação; o perfil de leitura só consulta.</li>
-          <li><b>Comece pelo Painel.</b> Ele mostra o gasto do ano contra o ano anterior, a projeção até dezembro e os pontos de atenção. Clique num indicador para ir à aba que o detalha.</li>
-          <li><b>Em Despesas, filtre e detalhe.</b> Escolha órgão, unidade, categoria, credor e período nos filtros. Clique numa barra para descer um nível (categoria, depois credor, depois mês) e use a lista de empenhos para ver cada lançamento. O botão de exportar baixa o recorte em CSV.</li>
-          <li><b>Em Tendências, veja o que cresce de verdade.</b> Escolha agrupar por categoria, unidade ou credor e clique numa série: a reta sobre a soma de 12 meses mostra a tendência sem o efeito das estações do ano.</li>
-          <li><b>Em Alertas, confira do maior para o menor impacto.</b> Escolha a janela (o último mês, 2, 3, 4 ou 6 meses; o padrão é {JANELA_PADRAO}), abra cada ponto, veja os empenhos envolvidos e marque como verificado com uma nota. Um alerta é um ponto a conferir, nunca uma conclusão.</li>
-          <li><b>Em Contratação, decida em grupo.</b> Crie um estudo com objetivo, critérios e alternativas (ou demandas e orçamento), envie a cada participante o link de votação dele e acompanhe o resultado, a análise de sensibilidade, o cálculo passo a passo e o texto de justificativa pronto para o estudo técnico preliminar.</li>
-          <li><b>No Relatório, leve os números para a reunião.</b> Escolha o mês e imprima ou salve em PDF.</li>
-          <li><b>Em Importar (gestor), complete o que falta.</b> Baixe o modelo, preencha com despesas que ainda não estão no portal e envie: a prévia aponta os erros linha a linha e nada é gravado até tudo estar certo.</li>
-          <li><b>Na dúvida, role até o fim da página.</b> Toda aba termina com o bloco “Como ler esta página”, que explica o método e cada indicador.</li>
-        </ol>
-      </section>
-
-      <section className="painel" aria-labelledby="h-dados">
-        <h3 id="h-dados">De onde vêm os dados</h3>
-        <dl className="ficha">
-          <div><dt>Gastos</dt><dd>API de Dados Abertos do TCE-RN (sistema SIAI): empenhos detalhados (Anexo 14), balanço orçamentário (Anexo 01), dispensas de licitação (Anexo 38) e liquidado e pago dos maiores empenhos.</dd></div>
-          <div><dt>População</dt><dd>IBGE, para o gasto por habitante no Comparativo, com os municípios da {MUNICIPIO.regiao}.</dd></div>
-          <div><dt>Período</dt><dd>De {rotMes(per.inicio)} a {rotMes(per.fim)}, o último mês em que todos os órgãos já enviaram dados. A carga pode ser repetida para trazer os meses novos.</dd></div>
-          <div><dt>Cuidados</dt><dd>Os dados não são auditados e o Erário não é um sistema oficial da Prefeitura. Pessoas físicas não aparecem em alertas e o CPF fica guardado só mascarado.</dd></div>
-        </dl>
-      </section>
-
-      <section className="painel" aria-labelledby="h-tec">
-        <h3 id="h-tec">Tecnologias usadas</h3>
-        <div className="rolagem"><table>
-          <thead><tr><th>Camada</th><th>Tecnologia</th><th>Para que é usada</th><th>Por que foi escolhida</th></tr></thead>
-          <tbody>{TECNOLOGIAS.map((t) => (
-            <tr key={t.camada}><td className="peq muted">{t.camada}</td><td><b>{t.nome}</b></td><td className="peq">{t.uso}</td><td className="peq">{t.porque}</td></tr>
-          ))}</tbody>
-        </table></div>
-        <div className="grade">
-          <div><h4>Vantagens dessa escolha</h4><ul className="passos">{PILHA.vantagens.map((v) => <li key={v}>{v}</li>)}</ul></div>
-          <div><h4>Desvantagens e limites</h4><ul className="passos">{PILHA.desvantagens.map((v) => <li key={v}>{v}</li>)}</ul></div>
+      <div id="dados-e-metodos" className="grade">
+        <section className="painel">
+          <h3>Métodos utilizados</h3>
+          <dl className="resumo">
+            <div><dt>BI, Data Warehouse, ETL e OLAP</dt><dd>A carga transforma dados oficiais em um esquema dimensional para consulta e detalhamento.</dd></div>
+            <div><dt>Mineração de dados</dt><dd>Regras e medidas estatísticas selecionam despesas para conferência.</dd></div>
+            <div><dt>Regressão linear e séries temporais</dt><dd>O histórico e a sazonalidade ajudam a explicar a tendência e estimar faixas de gasto futuro.</dd></div>
+            <div><dt>AHP e análise de sensibilidade</dt><dd>Comparações par a par geram pesos e um ranking cujo comportamento pode ser simulado.</dd></div>
+          </dl>
+        </section>
+        <section className="painel">
+          <h3>Tecnologias utilizadas</h3>
+          <dl className="resumo">
+            <div><dt>Next.js, React e TypeScript</dt><dd>Interface, rotas, formulários e gráficos.</dd></div>
+            <div><dt>PostgreSQL e Prisma</dt><dd>Armazenamento, consultas e acesso aos dados.</dd></div>
+            <div><dt>Node.js</dt><dd>Execução das cargas oficiais e dos testes.</dd></div>
+          </dl>
+        </section>
+        <section className="painel">
+          <h3>Fonte dos dados</h3>
+          <p>O recorte cobre a Prefeitura e os fundos municipais de Saúde e Assistência Social de {LOCAL}. A cobertura acompanha os registros publicados pelos órgãos. Os valores empenhados representam compromissos de gasto e as categorias são estimadas por regras.</p>
+          <p>O Erário é uma análise acadêmica independente de dados públicos não auditados.</p>
+          <ul className="passos">
+            <li><a href={LINK_PORTAL_CAICO}>{PORTAL_CAICO}</a></li>
+            <li><a href="https://apidadosabertos.tce.rn.gov.br/">Dados Abertos do TCE-RN</a></li>
+          </ul>
+        </section>
+      </div>
+      <section className="painel" aria-labelledby="contato">
+        <h3 id="contato">Equipe e contato</h3>
+        <p>{DISCIPLINA.professor} · {DISCIPLINA.instituicao}. {DISCIPLINA.unidade}.</p>
+        <ul className="contatos">{EQUIPE.map((p) => (
+          <li key={p.nome}>
+            <strong>{p.nome}</strong>
+            {p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}
+            {p.github && <a href={`https://github.com/${p.github}`}>GitHub de {p.nome.split(' ')[0]}</a>}
+          </li>
+        ))}</ul>
+        <div className="lin">
+          <a className="bt" href={REPOSITORIO}>Código-fonte</a>
+          <a className="bt" href={`${REPOSITORIO}/issues`}>Enviar dúvida ou sugestão no GitHub</a>
         </div>
       </section>
-
-      <section className="painel" aria-labelledby="h-org">
-        <h3 id="h-org">Organização do código</h3>
-        <dl className="ficha">{ORGANIZACAO.map((o) => <div key={o.pasta}><dt className="mono">{o.pasta}</dt><dd>{o.conteudo}</dd></div>)}</dl>
-      </section>
-
-      <section className="painel" aria-labelledby="h-metodos">
-        <h3 id="h-metodos">Como foi feito: métodos, algoritmos e bibliotecas</h3>
-        <p className="peq muted">Clique em cada método para ver onde ele aparece, o código, a biblioteca, o algoritmo passo a passo, por que foi feito assim e as vantagens e desvantagens.</p>
-        <div className="metodos">{METODOS.map((m) => (
-          <details key={m.chave} className="metodo">
-            <summary><b>{m.nome}</b><span className="peq muted">{m.disciplina} · {m.onde}</span></summary>
-            <dl className="ficha">
-              <div><dt>Código</dt><dd className="mono peq">{m.arquivo}</dd></div>
-              <div><dt>Biblioteca</dt><dd>{m.biblioteca}</dd></div>
-              <div><dt>Algoritmo</dt><dd><ol className="passos">{m.algoritmo.map((a) => <li key={a}><Formula s={a} /></li>)}</ol></dd></div>
-              <div><dt>Por que assim</dt><dd>{m.porque}</dd></div>
-              <div><dt>Vantagens</dt><dd><ul className="passos">{m.vantagens.map((v) => <li key={v}>{v}</li>)}</ul></dd></div>
-              <div><dt>Desvantagens</dt><dd><ul className="passos">{m.desvantagens.map((v) => <li key={v}>{v}</li>)}</ul></dd></div>
-            </dl>
-          </details>
-        ))}</div>
-      </section>
-
-      <p className="fonte">Dúvidas ou sugestões: veja a aba <Link href="/contato">Contato</Link>. O relatório completo das funcionalidades, com as fórmulas, está no repositório do projeto.</p>
+      <ComoInterpretar topicos={[
+        { titulo: 'Escopo do projeto', texto: 'Os módulos analisam os empenhos dos órgãos de Caicó indicados em Fonte dos dados. A seção Métodos utilizados explica a abordagem de cada análise.' },
+        { titulo: 'Origem e cobertura', texto: 'Os links das fontes permitem consultar as publicações originais. A cobertura varia conforme os registros disponibilizados por cada órgão.' },
+      ]} />
     </>
   );
 }

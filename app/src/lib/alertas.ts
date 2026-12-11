@@ -26,6 +26,12 @@ const ANUAL = /ESTIMATIV|GLOBAL|EXERC[ÍI]CIO( DE)? 20\d\d|DURANTE O (ANO|EXERC)
 // mantém os dígitos: "parcela 07" e "parcela 08" não são a mesma despesa
 const norm = (s: string) => s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
+function alternativasDaChave(chave: string) {
+  if (!chave.startsWith('dup:')) return [chave];
+  const [primeiro, segundo] = chave.slice(4).split('|');
+  return segundo ? [chave, `dup:${segundo}|${primeiro}`].sort() : [chave];
+}
+
 type Calculo = { quando: number; alertas: Omit<Alerta, 'status' | 'nota'>[]; limites: Limites; lista: string[]; inicioModeloMes: string | null };
 let cache: Calculo | null = null;
 
@@ -38,7 +44,7 @@ async function calcular(): Promise<Calculo> {
   const linhas = await prisma.empenho.findMany({
     where: { grupo: 'fornecedores' },
     select: { id: true, numero: true, data: true, valor: true, justificativa: true, categoria: true, credorId: true, unidadeId: true, jurisdicionadoId: true, fonte: true, credor: { select: { nome: true, documento: true, tipo: true } }, unidade: { select: { nome: true, codigo: true } } },
-    orderBy: { data: 'asc' },
+    orderBy: [{ data: 'asc' }, { jurisdicionadoId: 'asc' }, { numero: 'asc' }],
   });
   const it = linhas.map((e) => ({
     id: e.id, numero: e.numero, data: e.data.toISOString().slice(0, 10), valor: Number(e.valor), justificativa: e.justificativa,
@@ -65,7 +71,7 @@ async function calcular(): Promise<Calculo> {
       // mesmo mês: parcelas mensais de um contrato (31/07 e 01/08) não são duplicidade
       if (dias > 7 || l[i].valor < lim.duplicidade || l[i].numero === l[i - 1].numero || l[i].data.slice(0, 7) !== l[i - 1].data.slice(0, 7)) continue;
       const entreFontes = l[i].fonte !== l[i - 1].fonte;
-      alertas.push({ chave: `dup:${l[i - 1].j}:${l[i - 1].numero}:${l[i - 1].data}|${l[i].j}:${l[i].numero}:${l[i].data}`, tipo: 'duplicidade', mes: l[i].data.slice(0, 7), titulo: entreFontes ? 'Lançamento repetido entre fontes' : 'Possível duplicidade', unidade: l[i].unidade, categoria: l[i].categoria, credor: l[i].credor, impacto: l[i].valor, metodo: entreFontes ? 'O mesmo empenho parece ter vindo do TCE-RN e de uma planilha importada: confira antes de manter os dois' : 'Regra de auditoria: mesmo credor, valor e justificativa, no mesmo mês, em até 7 dias', itens: [item(l[i - 1]), item(l[i])], extra: { dias } });
+      alertas.push({ chave: `dup:${l[i - 1].j}:${l[i - 1].numero}:${l[i - 1].data}|${l[i].j}:${l[i].numero}:${l[i].data}`, tipo: 'duplicidade', mes: l[i].data.slice(0, 7), titulo: entreFontes ? 'Lançamento repetido entre fontes' : 'Possível duplicidade', unidade: l[i].unidade, categoria: l[i].categoria, credor: l[i].credor, impacto: l[i].valor, metodo: entreFontes ? 'Dois registros de fontes diferentes têm o mesmo credor, valor e justificativa. Confira se representam o mesmo empenho' : 'Regra de auditoria: mesmo credor, valor e justificativa, no mesmo mês, em até 7 dias', itens: [item(l[i - 1]), item(l[i])], extra: { dias } });
     }
   }
 
@@ -98,7 +104,7 @@ async function calcular(): Promise<Calculo> {
       const im = lista.indexOf(m);
       const r = ANALISE.foraDoPadrao(serie, im);
       if (!r || !r.acima || r.excesso < lim.mes || r.excesso < 0.2 * r.previsto) continue;
-      const doMes = l.filter((x) => x.data.startsWith(m)).sort((a, b) => b.valor - a.valor).slice(0, 8);
+      const doMes = l.filter((x) => !x.pf && x.data.startsWith(m)).sort((a, b) => b.valor - a.valor).slice(0, 8);
       alertas.push({ chave: `mes:${l[0].unidadeId}:${l[0].categoria}:${m}`, tipo: 'mes', mes: m, titulo: 'Mês acima do esperado', unidade: l[0].unidade, categoria: l[0].categoria, impacto: r.excesso, metodo: 'Séries temporais: tendência com fatores sazonais e limite Ŷ + 2·Se', itens: doMes.map(item), extra: { mes: m, real: r.real, previsto: r.previsto, limite: r.limiteSuperior, se: r.reg.se * r.fator, serie, meses: lista } });
     }
   }
@@ -107,10 +113,9 @@ async function calcular(): Promise<Calculo> {
   return cache;
 }
 
-/** Invalida o cálculo (após importar ou desfazer uma planilha). */
-export function limparCacheAlertas() { cache = null; }
-
 export type OpcoesLista = {
+  /** Intervalo exato, usado quando o Painel envia um período para Alertas. */
+  intervalo?: { de: string; ate: string };
   /** meses da janela (1 a 6, padrão 3) */
   janela?: number;
   /** último mês da janela; padrão: último mês com dados de todos os órgãos */
@@ -127,35 +132,35 @@ export async function listarAlertas(op: OpcoesLista = {}): Promise<{ alertas: Al
   const c = await calcular();
   const inicio = c.lista[0], fim = c.lista.at(-1)!;
   const ate = op.ate && c.lista.includes(op.ate) ? op.ate : fim;
-  const mesesAvaliados = op.todos ? c.lista : mesesDaJanela(inicio, ate, op.janela ?? JANELA_PADRAO);
+  const intervalo = op.intervalo;
+  const mesesAvaliados = intervalo
+    ? c.lista.filter((m) => m >= intervalo.de && m <= intervalo.ate)
+    : op.todos ? c.lista : mesesDaJanela(inicio, ate, op.janela ?? JANELA_PADRAO);
   // sem `ate`, a janela fica aberta no fim: empenhos depois do último mês completo (um órgão
   // adiantado ou uma planilha importada) são recentes e também entram
   const de = mesesAvaliados[0];
-  const naJanela = (m: string) => op.todos || (m >= de && (!op.ate || m <= ate));
-  const conf = await prisma.alertaConferencia.findMany();
-  const mapa = new Map(conf.map((x) => [x.chave, x]));
+  const naJanela = (m: string) => intervalo
+    ? m >= intervalo.de && m <= intervalo.ate
+    : op.todos || (m >= de && (!op.ate || m <= ate));
+  const conf = await prisma.alertaConferencia.findMany({ orderBy: { atualizado: 'asc' } });
+  const mapa = new Map(conf.map((x) => [alternativasDaChave(x.chave)[0], x]));
   return {
     mesesAvaliados,
     limites: c.limites,
     historico: { inicio, fim },
     inicioModeloMes: c.inicioModeloMes,
-    alertas: c.alertas.filter((a) => naJanela(a.mes)).map((a) => ({ ...a, status: (mapa.get(a.chave)?.status as Alerta['status']) ?? 'aberto', nota: mapa.get(a.chave)?.nota })),
+    alertas: c.alertas.filter((a) => naJanela(a.mes)).map((a) => {
+      const conferencia = mapa.get(alternativasDaChave(a.chave)[0]);
+      return { ...a, status: (conferencia?.status as Alerta['status']) ?? 'aberto', nota: conferencia?.nota };
+    }),
   };
 }
 
 /** Um alerta pela chave, mesmo fora da janela (link antigo ou relatório de outro mês). */
 export async function buscarAlerta(chave: string): Promise<Alerta | null> {
-  const a = (await calcular()).alertas.find((x) => x.chave === chave);
+  const chaves = alternativasDaChave(chave);
+  const a = (await calcular()).alertas.find((x) => chaves.includes(x.chave));
   if (!a) return null;
-  const conf = await prisma.alertaConferencia.findUnique({ where: { chave } });
+  const conf = await prisma.alertaConferencia.findFirst({ where: { chave: { in: chaves } }, orderBy: { atualizado: 'desc' } });
   return { ...a, status: (conf?.status as Alerta['status']) ?? 'aberto', nota: conf?.nota };
-}
-
-export async function contarAlertasAbertos() {
-  try {
-    const { alertas } = await listarAlertas();
-    return alertas.filter((a) => a.status === 'aberto').length;
-  } catch {
-    return 0;
-  }
 }

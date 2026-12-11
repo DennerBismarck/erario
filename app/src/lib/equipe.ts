@@ -1,4 +1,4 @@
-/* Equipe de desenvolvimento e canais de contato (página Contato e rodapé). */
+/* Equipe de desenvolvimento e canais de contato (página Sobre). */
 
 export const EQUIPE = [
   { nome: 'Denner Bismarck de Lucena França', email: 'dennerbismarck@gmail.com', github: 'DennerBismarck' },

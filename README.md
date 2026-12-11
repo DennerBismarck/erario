@@ -1,118 +1,104 @@
-# Erário: apoio à decisão sobre os gastos públicos de Caicó/RN
+# Erário
 
-O Erário é um Sistema de Apoio à Decisão (SAD) que organiza os gastos da **Prefeitura de Caicó/RN**
-com os dados abertos do **Tribunal de Contas do Estado do Rio Grande do Norte (TCE-RN)**. Ele carrega
-os empenhos da Prefeitura, do Fundo Municipal de Saúde e do Fundo de Assistência Social desde janeiro
-de 2024 e apoia três decisões:
+Sistema de Apoio à Decisão para explorar os gastos públicos de Caicó/RN. O Erário organiza os empenhos da Prefeitura e dos fundos municipais de Saúde e Assistência Social para apoiar gestores e equipes de controle interno.
 
-- **onde agir**: em que tipo de despesa, secretaria ou fornecedor o gasto está crescendo;
-- **o que conferir primeiro**: quais empenhos e meses fogem do padrão;
-- **como contratar**: qual solução escolher para uma necessidade e quais demandas do plano anual cabem no orçamento.
+Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas de Informação da UFRN/CERES. Desenvolvido por Denner Bismarck de Lucena França e Stênio Éric Barrêto da Costa, com orientação do Prof. Flavius Gorgônio.
 
-Projeto final da disciplina **DCT2403 Sistemas de Apoio à Decisão** (UFRN/CERES, Prof. Flavius Gorgônio),
-de **Denner Bismarck de Lucena França** e **Stênio Éric Barrêto da Costa**.
+## Telas do projeto
 
-> Análise acadêmica de dados públicos, não auditados. Não é um sistema oficial da Prefeitura de Caicó.
-> Alertas são pontos de atenção para conferência, não conclusões.
+[![Painel de Caicó com indicadores de gastos, comparação mensal com o ano anterior, previsão e distribuição por categoria](docs/imagens/painel.webp)](docs/imagens/painel.webp)
 
-![Painel do Erário com os dados de Caicó](relatorio/figuras/painel.png)
+| Despesas | Apoio à Decisão |
+| --- | --- |
+| [![Filtros de despesas, total empenhado e gráficos por grupo e por mês](docs/imagens/despesas.webp)](docs/imagens/despesas.webp) | [![Ranking AHP, pesos dos critérios e simulação de sensibilidade do estudo de atendimento itinerante](docs/imagens/apoio-a-decisao.webp)](docs/imagens/apoio-a-decisao.webp) |
 
-## Documentos
+<details>
+<summary>Ver mais telas</summary>
 
-| Documento | Conteúdo |
-|---|---|
-| [Relatório das funcionalidades](relatorio/funcionalidades.pdf) | Cada tela em detalhe: para que serve, como usar, método, o que cada indicador quer dizer, resultados e limites |
-| [Proposta](proposta/main.pdf) | Problema, dados, modelos de decisão, sistema, resultados e potencial comercial |
-| [Vídeo de demonstração](video/erario-demonstracao.webm) | Passeio pelas funcionalidades, com legendas |
+| Tendências e Previsões | Alertas |
+| --- | --- |
+| [![Série histórica dos gastos e cartões com a estimativa e a faixa de previsão para cada mês](docs/imagens/tendencias.webp)](docs/imagens/tendencias.webp) | [![Lista de alertas e motivo, impacto estimado e empenhos relacionados à ocorrência selecionada](docs/imagens/alertas.webp)](docs/imagens/alertas.webp) |
 
-## Funcionalidades
+| Sobre | Login |
+| --- | --- |
+| [![Apresentação do Erário e guia de uso dos módulos](docs/imagens/sobre.webp)](docs/imagens/sobre.webp) | [![Tela de login com a marca do Erário e o formulário de acesso](docs/imagens/login.webp)](docs/imagens/login.webp) |
 
-Cada página do sistema diz, abaixo do título, para que serve, e termina com o bloco **"Como ler esta página"**,
-que explica o método e cada indicador. Os textos estão em [`app/src/lib/glossario.ts`](app/src/lib/glossario.ts)
-e são os mesmos do relatório.
+</details>
 
-| Página | Pergunta que responde | Método da disciplina |
-|---|---|---|
-| Painel | Como está o gasto do ano e quanto deve fechar em dezembro? | BI, séries temporais (projeção com índices sazonais) |
-| Despesas | Quanto se gastou, com o quê, com quem e quando? | OLAP sobre esquema estrela (filtros e drill-down), exportação CSV |
-| Tendências | Onde o gasto cresce de forma persistente? | Regressão linear sobre a soma móvel de 12 meses |
-| Alertas | O que o controle interno deve conferir primeiro? | Mineração de dados (escore z modificado), séries temporais, regra de duplicidade |
-| Dispensas | Quanto se contratou sem licitação e com quem? | BI sobre os termos de dispensa (Anexo 38) |
-| Comparativo | Caicó gasta mais ou menos por habitante que a região? | Indicador normalizado e mediana regional (TCE-RN + IBGE) |
-| Relatório | O que levar para a reunião do mês? | Consolidação para imprimir ou salvar em PDF |
-| Contratação | Qual solução contratar? O que cabe no orçamento? | AHP com votação em grupo, consistência, sensibilidade e justificativa para o ETP |
-| Importar | Como incluir o que o portal ainda não mostra? | ETL de planilhas XLSX/CSV com prévia, tudo ou nada e desfazer |
-| Classificação | Dá para confiar nas categorias automáticas? | Amostra fixa e intervalo de confiança de Wilson |
-| Sobre | O que é o Erário e como usar? | Apresentação, o que cada aba responde, passo a passo e origem dos dados |
-| Contato | Como falar com a equipe? | Dados da equipe de desenvolvimento e canal para dúvidas e erros |
+## Módulos
 
-O acesso é por login com três perfis: **gestor** (tudo), **controle interno** (também confere alertas e classificação)
-e **leitura** (só consulta). A votação dos estudos de contratação funciona por link individual, sem login.
+| Módulo | O que faz | Métodos |
+| --- | --- | --- |
+| Painel | Filtra por ano, trimestre ou mês. A evolução mensal compara os meses equivalentes do ano anterior e mostra até três meses previstos quando o recorte termina no último mês da base e há histórico suficiente | Business Intelligence e visão resumida da previsão |
+| Despesas | Filtra, agrupa e detalha os empenhos. Mostra 30 registros por página e exporta o recorte em CSV | OLAP, esquema estrela e drill-down |
+| Tendências e Previsões | Analisa o histórico por categoria ou unidade e detalha a estimativa, a faixa de previsão e o erro do teste retroativo | Regressão linear, séries temporais e sazonalidade |
+| Alertas | Aponta empenhos atípicos, possíveis duplicidades e meses acima do esperado | Mineração de dados e regras de conferência |
+| Apoio à Decisão | Compara alternativas em grupo, calcula o ranking e simula mudanças nos pesos | AHP, consistência e análise de sensibilidade |
+| Sobre | Apresenta a ferramenta e reúne o guia de uso, os métodos, as fontes e os contatos da equipe | — |
 
-## Como rodar
+O acesso exige login. O perfil gestor atualiza os dados oficiais, cadastra estudos e registra avaliações. Gestor e controle interno podem marcar alertas como conferidos. O perfil leitura consulta os módulos. A interface se adapta a celular e desktop, com temas claro e escuro.
 
-Requisitos: Node.js 20 ou superior, Docker e acesso à internet (para baixar os dados do TCE-RN e do IBGE).
+## Instalação e execução
+
+Este guia acompanha a branch `caico`. Use Node.js 20 ou superior, PostgreSQL e conexão à internet para as cargas oficiais. No Linux, o Docker Compose da raiz prepara um PostgreSQL local na porta `5441`.
 
 ```bash
-git clone https://github.com/DennerBismarck/erario.git
-cd erario
-docker compose up -d                       # PostgreSQL 16 em 127.0.0.1:5441
-
+docker compose up -d
 cd app
-cp .env.example .env                       # e troque ERARIO_SEGREDO: openssl rand -base64 32
-npm install
+[ -f .env ] || cp .env.example .env
+openssl rand -base64 32
+```
+
+Copie o valor gerado para `ERARIO_SEGREDO` no arquivo `app/.env`. Se já tiver um PostgreSQL, configure `DATABASE_URL` nesse arquivo e use o banco existente. No Docker Desktop para macOS ou Windows, para publicar a porta pelo Compose, retire `network_mode: host` e `command` do serviço `db` e defina `ports: ["127.0.0.1:5441:5432"]`.
+
+Continue no diretório `app` e substitua a senha do exemplo ao cadastrar o gestor.
+
+```bash
+npm ci
 npx prisma migrate deploy
-npm run dados:importar                     # baixa e carrega os dados do TCE-RN (alguns minutos)
-npm run dados:enriquecer                   # opcional: razão social dos CNPJs sem nome
-npm run dados:pagamentos                   # opcional: liquidado e pago dos maiores empenhos
-npm run dados:comparativo                  # municípios da região e população do IBGE
-npm run dados:estudos                      # estudos de contratação de exemplo (fictícios)
-npm run usuarios:criar -- gestor@exemplo.gov.br "Seu Nome" gestor uma-senha-forte
-npm run dev                                # http://localhost:3000
+npm run dados:caico
+npm run usuarios:criar -- gestor@exemplo.local "Gestor" gestor "escolha-uma-senha-forte"
+npm run dev -- --hostname 127.0.0.1
 ```
 
-Os dados baixados ficam em `app/dados/brutos/` (fora do Git), para não consultar a API de novo a cada carga.
-`npm run dados:atualizar` baixa de novo só o ano corrente e pode ser agendado no cron.
+Abra o Erário e entre com o e-mail e a senha que acabou de cadastrar. [Aplicação local](http://127.0.0.1:3000)
 
-Testes: `npm test` (AHP com o exemplo dos slides, regressão, projeção, classificação com textos reais,
-importação de planilhas e login).
+## Hospedagem
 
-## Usar em outro município
+Para publicar o sistema completo, use um ambiente que execute o servidor Next.js em Node.js e tenha acesso a um PostgreSQL persistente. Configure `DATABASE_URL` e `ERARIO_SEGREDO` como segredos do ambiente de hospedagem. No diretório `app`, instale as dependências com `npm ci`, aplique as migrações e carregue os dados no banco de produção. O comando `npm run usuarios:criar` lê o arquivo `app/.env`, que deve apontar para o banco em que a conta será criada. Compile com `npm run build` e execute o servidor com `npm start`.
 
-Os identificadores do município ficam em [`app/src/lib/municipio.ts`](app/src/lib/municipio.ts): nome, código do IBGE
-e os órgãos no TCE-RN (lista em `InformacoesBasicasApi/JurisdicionadosTCE`). Troque esses valores, limpe o banco
-(`npx prisma migrate reset`) e rode a carga. Para Ipueira, por exemplo: `codigoIbge: 2404804`, `prefeitura: 387`
-e `jurisdicionados: [387, 727, 1062]`.
-Os limites dos alertas são proporcionais ao gasto anual com fornecedores ([`app/src/lib/limites.ts`](app/src/lib/limites.ts)),
-então servem para municípios de qualquer porte.
+O botão **Atualizar dados oficiais** executa um script no servidor com limite de 20 minutos. Para manter esse fluxo, confirme que a hospedagem permite executar o script a partir de `app` e comporta a duração da carga. [Implementação da atualização](app/src/app/despesas/carga.ts)
 
-## Estrutura
+O GitHub Pages hospeda arquivos estáticos. Ele serve para publicar uma página de apresentação ou os materiais acadêmicos. O login, as consultas ao banco, as avaliações e a atualização da base dependem do servidor do Erário. [Documentação do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 
+## Demonstração acadêmica
+
+Com o banco configurado, execute `npm run dados:estudo-demo` no diretório `app` para cadastrar o estudo fictício de atendimento itinerante com duas avaliações. Abra **Apoio à Decisão → Demonstração AHP — Local para atendimento itinerante**. Na análise de sensibilidade, selecione **Custo operacional** e simule o peso de 35% para ver a mudança na liderança. É possível repetir o comando sem duplicar o estudo.
+
+O relatório e o vídeo documentam o fluxo dos seis módulos e mostram o estudo de demonstração. As capturas registram a interface da época em que os materiais foram produzidos. [Relatório de funcionalidades](relatorio/funcionalidades.pdf) · [Vídeo de demonstração](video/erario-demonstracao.webm)
+
+## Dados
+
+A carga `npm run dados:caico` lê a execução da despesa publicada no Portal da Transparência de Caicó, desde 2024 até o último mês encerrado. Como gestor, você pode iniciar a atualização pelo botão **Atualizar dados oficiais**, em **Despesas → Importar dados oficiais**. A seção mostra o status da carga, e o Painel informa a última atualização e a cobertura da base.
+
+A carga `npm run dados:importar` continua disponível para os dados oficiais do TCE-RN. Use `npm run dados:atualizar` para consultar novamente o exercício corrente. Use bancos separados para as duas cargas oficiais, pois elas podem conter os mesmos empenhos. Empenhos antigos de planilha permanecem consultáveis.
+
+Os dados públicos são não auditados. A cobertura depende do que os órgãos publicam. Os alertas servem para orientar uma conferência. Consulte as fontes oficiais nos links a seguir. [Portal da Transparência de Caicó](https://transparencia.e-publica.net/epublica-portal/#/caico/portal?entidade=1540) · [Dados Abertos do TCE-RN](https://apidadosabertos.tce.rn.gov.br/)
+
+## Código e validação
+
+- `app/src/app/` contém as rotas e ações dos módulos. `app/src/components/` reúne formulários, gráficos e navegação.
+- `app/src/lib/` concentra as consultas OLAP, autenticação, classificação, alertas e previsão. `app/src/lib/motores/` contém os motores de análise e AHP.
+- `app/prisma/` mantém o esquema dimensional e as migrações. `app/scripts/` contém as cargas oficiais e o cadastro local de usuários.
+- `app/test/` reúne testes de regressão, previsão, classificação, privacidade, autenticação e AHP.
+
+Comandos em `app`
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm test
+npm run build
 ```
-app/                  sistema (Next.js 15, React 19, Prisma, PostgreSQL)
-  src/app/            páginas: painel, despesas, tendências, alertas, dispensas, comparativo,
-                      relatório, contratação, votar, importar, classificação, login
-  src/lib/            consultas (cubo), alertas, tendências, previsão, classificação, importação,
-                      autenticação, glossário, configuração do município
-  src/lib/motores/    motores testados: ahp.js (AHP), analise.js (regressão, séries, anomalias), estudos.js
-  scripts/            cargas (TCE-RN, IBGE, pagamentos), estudos de exemplo, usuários, números do relatório
-  test/               testes automáticos
-proposta/             proposta do projeto (LaTeX, modelo SBC)
-relatorio/            relatório das funcionalidades (LaTeX); gerado/ vem dos scripts, figuras/ são telas do sistema
-sistema/              primeiro protótipo, só com dados fictícios (HTML e JavaScript puro)
-video/                vídeo de demonstração
-docker-compose.yml    banco PostgreSQL
-```
 
-## Privacidade
-
-- O TCE-RN publica o CPF mascarado; o Erário guarda só a máscara e um hash, e CPF vindo de planilha passa pela mesma máscara.
-- A justificativa de empenhos para pessoas físicas não é exibida nem exportada, porque pode conter dados de saúde.
-- Pessoas físicas não entram nos alertas.
-- O repositório não contém o banco de dados nem a cópia dos dados do TCE-RN, só o código que os baixa da fonte oficial.
-
-## Fontes
-
-- API de Dados Abertos do TCE-RN: <https://apidadosabertos.tce.rn.gov.br>
-- IBGE, API de localidades e estimativas de população: <https://servicodados.ibge.gov.br/api/docs>
-- Lei 14.133/2021 (licitações e contratos) e Lei 4.320/1964 (normas de direito financeiro)
+A plataforma usa Next.js, React, TypeScript, Prisma e PostgreSQL. [Documentação técnica](app/README.md)
