@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { classificar } from '../src/lib/classificacao';
+import { nomeSemCpf } from '../src/lib/credor';
 import { FONTE_PORTAL } from '../src/lib/fontes';
 import { MUNICIPIO } from '../src/lib/municipio';
 
@@ -186,7 +187,7 @@ async function carregar() {
     const cs = await baixar<ContratoTCE[]>(`contr_${jid}.json`, `${API}/ContratosApi/Contratos/json/${jid}/false`);
     for (const c of Array.isArray(cs) ? cs : []) {
       const d = (c.cpfcnpjContratado ?? '').replace(/\D/g, '');
-      if (d.length === 14 && c.nomeContratado) nomes.set(d, c.nomeContratado.trim());
+      if (d.length === 14 && c.nomeContratado) nomes.set(d, nomeSemCpf(c.nomeContratado));
     }
   }
   for (const [cnpj, nome] of nomes) await prisma.credor.updateMany({ where: { chave: cnpj }, data: { nome, nomeFonte: 'Contratos (TCE-RN)' } });
@@ -210,7 +211,7 @@ async function carregar() {
         } catch { /* sem rede: segue sem nome */ }
         await new Promise((ok2) => setTimeout(ok2, 350));
       }
-      if (dado?.razao_social) { await prisma.credor.update({ where: { id: c.id }, data: { nome: dado.razao_social, nomeFonte: 'Consulta pública de CNPJ' } }); ok++; }
+      if (dado?.razao_social) { await prisma.credor.update({ where: { id: c.id }, data: { nome: nomeSemCpf(dado.razao_social) || null, nomeFonte: 'Consulta pública de CNPJ' } }); ok++; }
     }
     console.log(`  ${ok} de ${sem.length} CNPJs com razão social`);
   }

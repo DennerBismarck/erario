@@ -24,3 +24,10 @@ export function identificarCredor(doc: string | null | undefined): { chave: stri
   }
   return { chave: 'sem-documento', tipo: 'ND', documento: 'Sem documento' };
 }
+
+/** Razão social sem o CPF do titular, que a Receita acrescenta ao nome do microempreendedor individual. */
+export function nomeSemCpf(nome: string) {
+  return nome
+    .replace(/[\s-]*(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/g, (trecho) => (dvCpf(trecho.replace(/\D/g, '')) ? '' : trecho))
+    .trim();
+}

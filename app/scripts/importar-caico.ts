@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import referencia from '../prisma/referencia/subfuncoes.json';
 import { classificar, NOME_GRUPO } from '../src/lib/classificacao';
 import { prisma } from '../src/lib/db';
-import { identificarCredor } from '../src/lib/credor';
+import { identificarCredor, nomeSemCpf } from '../src/lib/credor';
 import { MUNICIPIO } from '../src/lib/municipio';
 import { FONTE_PORTAL, PORTAL_CAICO } from '../src/lib/fontes';
 
@@ -102,7 +102,7 @@ function empenhos(registros: Registro[], orgao: typeof ORGAOS[number], ano: numb
       unidade: { jurisdicionadoId: orgao.id, codigo: String(uo.codigo).padStart(5, '0'), nome: uo.denominacao.trim(), nomeInferido: false },
       credor: {
         ...documento,
-        ...(documento.tipo === 'PJ' && pessoa?.nome ? { nome: pessoa.nome.trim(), nomeFonte: PORTAL_CAICO } : {}),
+        ...(documento.tipo === 'PJ' && pessoa?.nome ? { nome: nomeSemCpf(pessoa.nome) || null, nomeFonte: PORTAL_CAICO } : {}),
       },
     });
   }
