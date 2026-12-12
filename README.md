@@ -4,6 +4,13 @@ Sistema de Apoio à Decisão para explorar os gastos públicos de um município.
 
 Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas de Informação da UFRN/CERES. Desenvolvido por Denner Bismarck de Lucena França e Stênio Éric Barrêto da Costa, com orientação do Prof. Flavius Gorgônio.
 
+## Acesse o Erário
+
+O sistema está publicado em [erario-one.vercel.app](https://erario-one.vercel.app). Para avaliar, entre com a conta de demonstração do perfil gestor, que usa todos os módulos.
+
+- E-mail: `gestor@erario.local`
+- Senha: `erario-demo-2026`
+
 ## Telas do projeto
 
 [![Painel de Caicó com indicadores de gastos, comparação mensal com o ano anterior, previsão e distribuição por categoria](docs/imagens/painel.webp)](docs/imagens/painel.webp)
@@ -21,7 +28,7 @@ Projeto da disciplina DCT2403 Sistemas de Apoio à Decisão do curso de Sistemas
 
 | Sobre | Login |
 | --- | --- |
-| [![Apresentação do Erário e guia de uso dos módulos](docs/imagens/sobre.webp)](docs/imagens/sobre.webp) | [![Tela de login com a marca do Erário e o formulário de acesso](docs/imagens/login.webp)](docs/imagens/login.webp) |
+| [![Apresentação do Erário e guia de uso dos módulos](docs/imagens/sobre.webp)](docs/imagens/sobre.webp) | [![Tela de login com o formulário e a conta de demonstração para avaliação](docs/imagens/login.webp)](docs/imagens/login.webp) |
 
 </details>
 
@@ -70,7 +77,7 @@ O Erário precisa de um servidor Node.js e de um PostgreSQL. Uma opção gratuit
 1. Crie o banco na mesma região das funções e aplique as migrações com `npx prisma migrate deploy`, usando o endereço direto (sem *pooler*).
 2. Carregue os dados com `npm run dados:caico` e crie os usuários com `npm run usuarios:criar`.
 3. Crie o projeto na Vercel com `app` como diretório raiz.
-4. Defina `DATABASE_URL` (endereço com *pooler*) e `ERARIO_SEGREDO` nas variáveis de ambiente.
+4. Defina `DATABASE_URL` (endereço com *pooler*) e `ERARIO_SEGREDO` nas variáveis de ambiente. Para mostrar uma conta de demonstração na tela de login, defina também `ERARIO_DEMO_EMAIL` e `ERARIO_DEMO_SENHA`.
 
 O botão **Atualizar dados oficiais** funciona na hospedagem quando a base vem do Portal da Transparência. A carga do TCE-RN grava arquivos em disco e deve ser executada em um computador. [Implementação da atualização](app/src/app/despesas/carga.ts)
 
